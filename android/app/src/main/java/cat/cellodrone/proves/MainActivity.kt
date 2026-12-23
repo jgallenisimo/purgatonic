@@ -137,7 +137,7 @@ class MainActivity : DroneActivity() {
 
     private fun refresh() {
         val c = Drone.chord
-        chordName.text = c.title()
+        chordName.text = c.symbol()
         summary.text = Drone.summary()
         statusText.text = if (Drone.playing) "SONANT" else "ATURAT"
         statusDot.background = GradientDrawable().apply {

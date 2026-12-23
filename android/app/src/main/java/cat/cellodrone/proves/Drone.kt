@@ -129,3 +129,16 @@ fun Chord.title(): String {
     val name = if (type.code == "nota") NOTE_NAMES[root] else label
     return name.replaceFirstChar { it.uppercase() }
 }
+
+/**
+ * Xifrat per a la targeta de Tocar (Jordi, 23-12-2026): nota + xifrat del PDF d'afinació («Sol M», «Re m7»,
+ * «Si♭ 7(b5)»); la quinta buida és «5» i la nota sola va sense xifrat.
+ */
+fun Chord.symbol(): String {
+    val note = NOTE_NAMES[root].replaceFirstChar { it.uppercase() }
+    return when (type.code) {
+        "nota" -> note
+        "buit" -> "$note 5"
+        else -> "$note ${type.code}"
+    }
+}
