@@ -15,7 +15,14 @@
 <body>
 <header>
   <div><h1>Purgatònic</h1><p id="versio"></p></div>
-  <button id="obre-ajustos" class="pla">Ajustos</button>
+  <nav>
+    <button id="obre-ajustos" class="pla">Ajustos</button>
+    <button id="obre-menu" class="pla" aria-label="Més opcions" aria-expanded="false" aria-controls="menu">⋮</button>
+    <div id="menu" hidden>
+      <a href="https://forms.gle/HzsAWKgmMQtbmBd98" target="_blank" rel="noopener">Feedback pel desenvolupador</a>
+      <button id="obre-quant">Quant a l'app</button>
+    </div>
+  </nav>
 </header>
 
 <main>
@@ -26,7 +33,9 @@
   </section>
   <div class="fila dos" id="afinacio" role="group" aria-label="Afinació"></div>
   <div class="fila quatre" id="notes" role="group" aria-label="Nota"></div>
-  <div class="fila tres" id="tipus" role="group" aria-label="Tipus d'acord"></div>
+  <div class="fila dos" id="sols" role="group" aria-label="Sense tercera"></div>
+  <div class="fila cinc" id="tipus" role="group" aria-label="Tipus d'acord"></div>
+  <div class="fila dos" id="amplitud" role="group" aria-label="Amplitud"></div>
   <label class="volum">Volum <input id="volum" type="range" min="0" max="100"></label>
 </main>
 
@@ -45,13 +54,13 @@
   <h2 id="ajustos-titol">Ajustos</h2>
   <h3>La de referència</h3>
   <div class="fila tres" id="la" role="group" aria-label="La de referència"></div>
-  <h3>Amplitud</h3>
-  <div class="fila dos" id="amplitud" role="group" aria-label="Amplitud"></div>
-  <h3>Sobre Purgatònic</h3>
-  <p>Versió web de prova, sense anuncis ni comptes. No recull ni envia cap dada: els ajustos es guarden només en aquest navegador.</p>
+  <button class="tanca">Tanca</button>
+</dialog>
+
+<dialog id="quant" aria-labelledby="quant-titol">
+  <h2 id="quant-titol">Sobre Purgatònic</h2>
+  <p>Versió web de prova, sense anuncis ni comptes. No recull ni envia cap dada: els ajustos es guarden només en aquest navegador. El feedback és voluntari: obre un formulari de Google i només s'envia el que tu hi escriguis.</p>
   <p>Desenvolupada per Jordi Gallén.</p>
-  <a class="boto" href="https://forms.gle/HzsAWKgmMQtbmBd98" target="_blank" rel="noopener">Fes saber a en Jordi que la fas servir</a>
-  <p>És voluntari: obre un formulari curt de Google.</p>
   <button class="tanca">Tanca</button>
 </dialog>
 

@@ -64,13 +64,18 @@ button {
 button:active { filter: brightness(.93); }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed=true] { background: var(--accent-suau); border: 2px solid var(--accent); font-weight: 600; }
-a.boto {
-  display: grid; place-items: center; min-height: 48px; margin-top: 12px; padding: 4px 10px; text-align: center;
-  font-weight: 500; color: var(--tinta); background: var(--targeta); text-decoration: none;
-  border: 1px solid var(--linia); border-radius: 12px;
-}
-a.boto:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pla { border-color: transparent; background: none; }
+nav { position: relative; display: flex; }
+#obre-menu { font-size: 22px; font-weight: 700; min-width: 48px; }
+#menu {
+  position: absolute; z-index: 1; top: 100%; right: 0; width: max-content; padding: 6px;
+  background: var(--panell); border: 1px solid var(--linia); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .25);
+}
+#menu a, #menu button {
+  display: flex; align-items: center; width: 100%; min-height: 48px; padding: 4px 14px;
+  font: 500 16px/1.2 Jost, system-ui, sans-serif; color: var(--tinta); background: none; border: 0; border-radius: 10px; text-decoration: none;
+}
+#menu a:focus-visible { outline: 3px solid var(--accent); }
 .principal { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; background: var(--accent); color: var(--sobre-accent); border-color: transparent; }
 
 .targeta { padding: 14px 16px 16px; text-align: center; background: var(--targeta); border: 1px solid var(--linia); border-radius: 14px; }
@@ -84,6 +89,9 @@ a.boto:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .fila { display: grid; gap: 6px; margin-top: 14px; }
 .dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cinc { grid-template-columns: repeat(6, minmax(0, 1fr)); }       /* tres botons a dalt i dos a baix */
+.cinc button { grid-column: span 2; }
+.cinc button:nth-child(n + 4) { grid-column: span 3; }
 .quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #notes button { min-height: 56px; font-size: 19px; }
 
