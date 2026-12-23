@@ -1,12 +1,13 @@
 'use strict';
-const VERSIO = '0.2';
+const VERSIO = '0.3';
 const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
 // ------------------------------------------------------------------ ajustos
 
 const CLAU = 'purgatonic-ajustos';
-const HABITUALS = [['nota', 'nota sola'], ['buit', 'buit'], ['M', 'major'], ['m', 'menor'], ['7', 'setena']];
+const SOLS = [['nota', 'nota sola'], ['buit', 'buit']];
+const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena'], ['dis', 'disminuït']];
 
 const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', volum: 0.6 };
 const valids = {
@@ -142,13 +143,14 @@ function boto(pare, text, triat, accio) {
 
 for (const n of [false, true]) boto('afinacio', n ? 'NATURAL' : 'TEMPERADA', () => ajustos.natural === n, () => canvia({ natural: n }));
 cataleg.notes.forEach((nom, i) => boto('notes', nom, () => ajustos.nota === i, () => tria({ nota: i })));
+for (const [codi, nom] of SOLS) boto('sols', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
 for (const [codi, nom] of HABITUALS) boto('tipus', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
-const habitual = () => HABITUALS.some(([codi]) => codi === ajustos.tipus);
+const habitual = () => [...SOLS, ...HABITUALS].some(([codi]) => codi === ajustos.tipus);
 const mes = boto('tipus', 'Més…', () => !habitual(), () => $('tots').showModal());
 for (const codi of cataleg.tipus) boto('llista', cataleg.etiqueta(codi), () => ajustos.tipus === codi, () => { $('tots').close(); tria({ tipus: codi }); });
 for (const la of [440, 441, 442]) boto('la', String(la), () => ajustos.la === la, () => canvia({ la }));
-boto('amplitud', 'Ample · 5 octaves', () => ajustos.amplitud === 'ampli', () => canvia({ amplitud: 'ampli' }));
 boto('amplitud', 'Estret · 1 octava', () => ajustos.amplitud === 'estret', () => canvia({ amplitud: 'estret' }));
+boto('amplitud', 'Ample · 5 octaves', () => ajustos.amplitud === 'ampli', () => canvia({ amplitud: 'ampli' }));
 
 function pinta() {
   const titol = cataleg.titol(ajustos.nota, ajustos.tipus);
@@ -169,6 +171,14 @@ $('volum').oninput = (e) => {
   node?.port.postMessage({ volum: ajustos.volum });
 };
 $('toca').onclick = () => (sonant ? atura() : toca());
+function menu(obert) {
+  $('menu').hidden = !obert;
+  $('obre-menu').setAttribute('aria-expanded', obert);
+}
+$('obre-menu').onclick = (e) => { e.stopPropagation(); menu($('menu').hidden); };
+document.addEventListener('click', () => menu(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+$('obre-quant').onclick = () => $('quant').showModal();
 $('obre-ajustos').onclick = () => $('ajustos').showModal();
 for (const d of document.querySelectorAll('dialog')) {
   d.querySelector('.tanca').onclick = () => d.close();
