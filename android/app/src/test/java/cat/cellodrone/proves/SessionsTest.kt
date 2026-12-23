@@ -30,3 +30,29 @@ class SymbolTest {
         org.junit.Assert.assertEquals("Si♭ m7(b5)", s(10, "m7(b5)"))
     }
 }
+
+class LoudnessTest {
+    @org.junit.Test fun curve() {
+        org.junit.Assert.assertEquals(1.0, Loudness.gain(1.0), 1e-12)
+        org.junit.Assert.assertEquals(0.0, Loudness.gain(0.0), 0.0)
+        org.junit.Assert.assertEquals(0.1, Loudness.gain(0.5), 1e-12)          // meitat del lliscador = −20 dB
+        org.junit.Assert.assertEquals(0.37, Loudness.position(Loudness.gain(0.37)), 1e-12)
+        // El volum desat abans (0,6 lineal amb nivell 0,18) sona igual amb el nivell nou
+        val p = Loudness.migrate(0.6)
+        org.junit.Assert.assertEquals(0.6 * 0.18, Loudness.gain(p) * Loudness.LEVEL_RMS, 1e-9)
+    }
+
+    @org.junit.Test fun limiterNeverExceedsCeilingAndLeavesQuietSoundAlone() {
+        val sr = 48000
+        val lim = Limiter(sr)
+        val n = sr
+        val x = DoubleArray(n) { 1.6 * kotlin.math.sin(2 * Math.PI * 220 * it / sr) * (if (it > n / 2) 0.3 else 1.0) }
+        val y = x.copyOf()
+        lim.process(y, 0, n / 3); lim.process(y, n / 3, n - n / 3)       // per blocs de mida qualsevol
+        org.junit.Assert.assertTrue(y.maxOf { kotlin.math.abs(it) } <= Limiter.CEILING + 1e-12)
+        // Un so fluix passa intacte (amb 5 ms de retard)
+        val quiet = DoubleArray(4800) { 0.5 * kotlin.math.sin(it * 0.05) }
+        val q = quiet.copyOf(); Limiter(sr).process(q, 0, q.size)
+        for (i in 240 until q.size) org.junit.Assert.assertEquals(quiet[i - 240], q[i], 1e-12)
+    }
+}

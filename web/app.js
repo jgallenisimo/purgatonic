@@ -1,6 +1,6 @@
 'use strict';
 const VERSIO = '0.6';
-const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
+const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
 // ------------------------------------------------------------------ ajustos
@@ -10,8 +10,8 @@ const SOLS = [['nota', 'nota sola'], ['buit', 'quinta buida']];
 const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena']];
 const esHabitual = (codi) => [...SOLS, ...HABITUALS].some(([c]) => c === codi);
 
-/** altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
-const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', volum: 0.6, altre: 'dis' };
+/** posicio: la del lliscador de volum. altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
+const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', posicio: 0.8, altre: 'dis' };
 const valids = {
   nota: (v) => Number.isInteger(v) && v >= 0 && v < 12,
   tipus: (v) => cataleg.tipus.includes(v),
@@ -19,10 +19,11 @@ const valids = {
   la: (v) => [440, 441, 442].includes(v),
   amplitud: (v) => ['ampli', 'estret'].includes(v),
   altre: (v) => cataleg.tipus.includes(v) && !esHabitual(v),
-  volum: (v) => typeof v === 'number' && v >= 0 && v <= 1,
+  posicio: (v) => typeof v === 'number' && v >= 0 && v <= 1,
 };
 try {
   const desats = JSON.parse(localStorage.getItem(CLAU)) || {};
+  if (desats.posicio === undefined && valids.posicio(desats.volum)) desats.posicio = Volum.migra(desats.volum);
   for (const k in valids) if (valids[k](desats[k])) ajustos[k] = desats[k];
 } catch { /* navegació privada o dades malmeses: valors inicials */ }
 if (!esHabitual(ajustos.tipus)) ajustos.altre = ajustos.tipus;
@@ -60,7 +61,7 @@ async function toca() {
     node = new AudioWorkletNode(meu, 'drone', { numberOfInputs: 0, outputChannelCount: [1] });
     node.onprocessorerror = () => falla(meu);
     node.connect(meu.destination);
-    node.port.postMessage({ so: so(), volum: ajustos.volum, toca: true });
+    node.port.postMessage({ so: so(), volum: Volum.guany(ajustos.posicio), toca: true });
     meu.onstatechange = () => { if (meu === context && meu.state !== 'running') repren(); };
     pantallaEncesa();
   } catch (e) {
@@ -169,11 +170,11 @@ function pinta() {
   for (const [b, triat] of botons) b.setAttribute('aria-pressed', triat());
 }
 
-$('volum').value = Math.round(ajustos.volum * 100);
+$('volum').value = Math.round(ajustos.posicio * 100);
 $('volum').oninput = (e) => {
-  ajustos.volum = e.target.value / 100;
+  ajustos.posicio = e.target.value / 100;
   desa();
-  node?.port.postMessage({ volum: ajustos.volum });
+  node?.port.postMessage({ volum: Volum.guany(ajustos.posicio) });
 };
 $('toca').onclick = () => (sonant ? atura() : toca());
 function menu(obert) {
