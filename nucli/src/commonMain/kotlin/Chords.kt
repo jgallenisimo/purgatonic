@@ -4,16 +4,13 @@ import kotlin.math.log2
 import kotlin.math.roundToInt
 
 /**
- * Catàleg d'acords: intervals, desviacions del mode NATURAL i noms per veu.
+ * Catàleg d'acords: intervals, desviacions del mode NATURAL i noms.
  * Font: «Afinacio acords.pdf», taula verificada per Jordi el 22-12-2026.
  * Ha de ser idèntic a fase0/cellodrone/chords.py (el test de paritat ho comprova).
  */
 data class Interval(val semitones: Int, val cents: Double)
 
-data class ChordType(val code: String, val spoken: String, val intervals: List<Interval>) {
-    /** Nom per veu amb fonamental do, per a la taula de nomenclatura. */
-    val example: String get() = "dron, ${"do $spoken".trim()}"
-}
+data class ChordType(val code: String, val spoken: String, val intervals: List<Interval>)
 
 object Chords {
     /** La quinta del «buit» en NATURAL és la quinta justa 3:2, com a la versió 0.2. */

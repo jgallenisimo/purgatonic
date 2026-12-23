@@ -13,10 +13,9 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 
-/** Ajustos: el La i l'amplitud, les ordres de veu i la resta d'eines (taula, acompanyament, «Quant a»). */
+/** Ajustos: el La, les ordres de veu i la resta d'eines (taula, acompanyament, «Quant a»). */
 class SettingsActivity : DroneActivity() {
     private lateinit var laButtons: List<Button>
-    private lateinit var widthButtons: List<Button>
     private lateinit var voiceBox: CheckBox
     private lateinit var modeRow: View
     private lateinit var modeSpinner: Spinner
@@ -52,11 +51,6 @@ class SettingsActivity : DroneActivity() {
         so.addView(text("La de referència", 15f, muted = true))
         laButtons = listOf(440.0, 441.0, 442.0).map { v -> choice("${v.toInt()}") { Drone.setA4(v) } }
         so.addView(row(laButtons, 48), lp(MATCH, WRAP).apply { topMargin = px(8) })
-        so.addView(text("Amplitud", 15f, muted = true), lp(MATCH, WRAP).apply { topMargin = px(16) })
-        widthButtons = listOf(Width.WIDE, Width.NARROW).map { w ->
-            choice(if (w == Width.WIDE) "Ample · 5 octaves" else "Estret · 1 octava") { Drone.setWidth(w) }
-        }
-        so.addView(row(widthButtons, 48), lp(MATCH, WRAP).apply { topMargin = px(8) })
         content.addView(so, lp(MATCH, WRAP))
 
         content.addView(section("VEU"))
@@ -108,7 +102,6 @@ class SettingsActivity : DroneActivity() {
             Drone.stop()
             startActivity(Intent(this, AccompanimentActivity::class.java))
         })
-        mes.addView(link("Fes saber a en Jordi que la fas servir") { openUsageForm() })
         mes.addView(link("Sobre l'app") { AboutMenu.show(this) })
         content.addView(mes, lp(MATCH, WRAP))
 
@@ -122,7 +115,6 @@ class SettingsActivity : DroneActivity() {
     private fun refresh() {
         updating = true
         laButtons.forEachIndexed { i, b -> mark(b, Drone.a4.toInt() == 440 + i) }
-        widthButtons.forEachIndexed { i, b -> mark(b, (i == 0) == (Drone.width == Width.WIDE)) }
         voiceBox.isChecked = voiceEnabled
         modeRow.visibility = if (voiceEnabled) View.VISIBLE else View.GONE
         if (modeSpinner.selectedItemPosition != (if (continuousMode) 1 else 0)) modeSpinner.setSelection(if (continuousMode) 1 else 0)
@@ -136,17 +128,6 @@ class SettingsActivity : DroneActivity() {
     }
 
     override fun showPrompt(text: String) = setPrompt(prompt, text)
-
-    /** Formulari voluntari de Jordi: s'obre al navegador; l'app no envia res pel seu compte. */
-    private fun openUsageForm() {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(AboutMenu.USAGE_FORM)))
-        } catch (e: android.content.ActivityNotFoundException) {
-            AlertDialog.Builder(this).setTitle("No hi ha cap navegador")
-                .setMessage("Per obrir el formulari cal un navegador. També el pots obrir des d'un altre aparell:\n\n${AboutMenu.USAGE_FORM}")
-                .setPositiveButton("D'acord", null).show()
-        }
-    }
 
     private fun keyName(k: Int) = if (k < 0) "—" else KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_").lowercase().replace('_', ' ')
 

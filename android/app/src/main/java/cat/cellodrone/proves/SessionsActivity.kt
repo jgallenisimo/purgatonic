@@ -73,8 +73,10 @@ class SessionsActivity : Activity() {
         startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", list.size - 1).putExtra("edita", true))
     }
 
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { AboutMenu.create(menu); return true }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
-        return super.onOptionsItemSelected(item)
+        return AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
     }
 }
