@@ -1,5 +1,5 @@
 'use strict';
-const VERSIO = '0.1';
+const VERSIO = '0.2';
 const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 

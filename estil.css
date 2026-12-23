@@ -64,6 +64,12 @@ button {
 button:active { filter: brightness(.93); }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed=true] { background: var(--accent-suau); border: 2px solid var(--accent); font-weight: 600; }
+a.boto {
+  display: grid; place-items: center; min-height: 48px; margin-top: 12px; padding: 4px 10px; text-align: center;
+  font-weight: 500; color: var(--tinta); background: var(--targeta); text-decoration: none;
+  border: 1px solid var(--linia); border-radius: 12px;
+}
+a.boto:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pla { border-color: transparent; background: none; }
 .principal { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; background: var(--accent); color: var(--sobre-accent); border-color: transparent; }
 
