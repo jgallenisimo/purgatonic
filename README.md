@@ -9,6 +9,7 @@ Drone d'acords per afinar, en afinació TEMPERADA o NATURAL. De Jordi Gallén.
 ## Compilar
 
 - Web: `gradle :nucli:lloc` deixa la pàgina a punt per publicar a `build/lloc/`. A GitHub Pages es publica des de la branca `gh-pages`.
+  La pàgina per als alumnes és `web/instala/`; l'APK que s'hi baixa només és a `gh-pages` (`instala/Purgatonic.apk`).
 - Proves del nucli: `gradle :nucli:jvmTest`
 - Android: `cd android && gradle :app:assembleRelease` (cal l'SDK d'Android).
 
