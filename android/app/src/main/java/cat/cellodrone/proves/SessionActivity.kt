@@ -44,6 +44,8 @@ class SessionActivity : DroneActivity() {
     private lateinit var info: TextView
     private lateinit var hint: TextView
     private lateinit var tiles: LinearLayout
+    private lateinit var tuningButtons: List<Button>
+    private lateinit var laButtons: List<Button>
     private lateinit var footnote: TextView
     private val tileButtons = mutableListOf<Button>()
     private lateinit var nowName: TextView
@@ -75,6 +77,14 @@ class SessionActivity : DroneActivity() {
         hint = text("", 13f, muted = true)
         top.addView(hint)
         content.addView(top, lp(MATCH, WRAP))
+
+        // Afinació i La sense sortir de la seqüència (els mateixos que a la resta de l'app)
+        tuningButtons = listOf(false, true).map { n -> choice(if (n) "NATURAL" else "TEMPERADA") { Drone.setTuning(n) } }
+        laButtons = listOf(440.0, 441.0, 442.0).map { v -> choice("${v.toInt()}") { Drone.setA4(v) } }
+        val tune = horizontal()
+        tune.addView(row(tuningButtons, 42), lp(0, WRAP, 1.25f).apply { rightMargin = px(10) })
+        tune.addView(row(laButtons, 42, 4), lp(0, WRAP, 1f))
+        content.addView(tune, lp(MATCH, WRAP).apply { topMargin = px(8) })
 
         tiles = vertical()
         content.addView(tiles, lp(MATCH, WRAP).apply { topMargin = px(10) })
@@ -150,7 +160,9 @@ class SessionActivity : DroneActivity() {
         title = session.name
         actionBar?.subtitle = Modes.NAMES[Modes.MANUAL]
         val n = session.chords.size
-        info.text = if (n == 0) Drone.summary() else "${pos + 1} de $n · ${if (Drone.natural) "NATURAL" else "TEMPERADA"} · La ${Drone.a4.toInt()}"
+        info.text = if (n == 0) "" else "${pos + 1} de $n"
+        tuningButtons.forEachIndexed { i, b -> mark(b, (i == 1) == Drone.natural) }
+        laButtons.forEachIndexed { i, b -> mark(b, Drone.a4.toInt() == 440 + i) }
         val pedal = resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
         hint.text = listOfNotNull(
             if (pedal) "Pedal ✓" else null,

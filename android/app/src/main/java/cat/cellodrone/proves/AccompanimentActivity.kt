@@ -62,7 +62,10 @@ class AccompanimentActivity : Activity() {
         if (savedInstanceState == null) handleIncoming(intent)
     }
 
-    private fun example() = Accompaniment(name = "", steps = mutableListOf(
+    /** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
+    private fun fresh() = Accompaniment(natural = Drone.natural, a4 = Drone.a4, width = Drone.width)
+
+    private fun example() = Accompaniment(name = "", natural = Drone.natural, a4 = Drone.a4, width = Drone.width, steps = mutableListOf(
         Step(2, Chords.byCode("m"), 4), Step(7, Chords.byCode("m"), 4),
         Step(9, Chords.byCode("7"), 4), Step(2, Chords.byCode("m"), 4)))
 
@@ -134,7 +137,7 @@ class AccompanimentActivity : Activity() {
         fun weight() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         val fileRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fileRow1.addView(fileButton("Obre (${saved.size})") { openDialog() }, weight())
-        fileRow1.addView(fileButton("Nou") { acc = Accompaniment(); fillEditor() }, weight())
+        fileRow1.addView(fileButton("Nou") { acc = fresh(); fillEditor() }, weight())
         editor.addView(fileRow1)
         val fileRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fileRow2.addView(fileButton("Desa") { saveCurrent() }, weight())
@@ -302,7 +305,7 @@ class AccompanimentActivity : Activity() {
         setIntent(Intent(this, AccompanimentActivity::class.java))     // no el tornis a importar
     }
 
-    /** Obre un fitxer compartit: una seqüència programada es queda aquí; una del mode Voluntari va a Voluntari. */
+    /** Obre un fitxer compartit: una seqüència programada es queda aquí; una del mode Manual va a Manual. */
     private fun importFrom(uri: Uri, external: Boolean = false) {
         val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
         if (text != null && importSession(this, text)) {
@@ -341,7 +344,7 @@ class AccompanimentActivity : Activity() {
             .setMessage("Vols esborrar «${acc.name}»?")
             .setPositiveButton("Esborra") { _, _ ->
                 saved.removeAt(i); store.save(saved)
-                acc = saved.firstOrNull()?.copyDeep() ?: Accompaniment()
+                acc = saved.firstOrNull()?.copyDeep() ?: fresh()
                 fillEditor()
             }
             .setNegativeButton("Cancel·la", null)

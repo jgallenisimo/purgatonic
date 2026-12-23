@@ -17,7 +17,7 @@ object Modes {
     const val MANUAL = 1
     const val AUTO = 2
 
-    val NAMES = listOf("Lliure", "Voluntari", "Programat")
+    val NAMES = listOf("Lliure", "Manual", "Programat")
     val DESCRIPTIONS = listOf(
         "El so es manté sonant: una nota, una quinta o un acord.",
         "Prepares una seqüència d'acords i passes al següent quan vols, amb el pedal o tocant la pantalla.",

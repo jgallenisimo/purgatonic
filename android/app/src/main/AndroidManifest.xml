@@ -20,11 +20,11 @@
         </activity>
         <activity
             android:name=".SessionsActivity"
-            android:label="Voluntari"
+            android:label="Manual"
             android:screenOrientation="portrait" />
         <activity
             android:name=".SessionActivity"
-            android:label="Voluntari"
+            android:label="Manual"
             android:configChanges="keyboard|keyboardHidden|navigation"
             android:screenOrientation="portrait" />
         <activity

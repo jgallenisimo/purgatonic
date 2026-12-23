@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Mode Voluntari: la llista de seqüències (una sèrie curta d'acords per a una obra). */
+/** Mode Manual: la llista de seqüències (una sèrie curta d'acords per a una obra). */
 class SessionsActivity : Activity() {
     private lateinit var listBox: LinearLayout
     private val dp get() = resources.displayMetrics.density
@@ -91,7 +91,7 @@ class SessionsActivity : Activity() {
         if (requestCode != 30 || resultCode != RESULT_OK) return
         val text = data?.data?.let { u -> runCatching { contentResolver.openInputStream(u)!!.use { it.readBytes().decodeToString() } }.getOrNull() }
         if (text == null || !importSession(this, text))
-            android.widget.Toast.makeText(this, "Aquest fitxer no és una seqüència del mode Voluntari", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, "Aquest fitxer no és una seqüència del mode Manual", android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

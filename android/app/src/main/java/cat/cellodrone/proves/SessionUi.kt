@@ -10,7 +10,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
 
-/** Diàlegs del mode Voluntari (les seqüències es diuen «sessions» al codi): triar un acord, posar nom, editar una sessió. */
+/** Diàlegs del mode Manual (les seqüències es diuen «sessions» al codi): triar un acord, posar nom, editar una sessió. */
 
 fun sessionStore(a: Activity) = SessionStore(File(a.filesDir, "sessions.json"))
 
@@ -102,15 +102,15 @@ fun shareSession(a: Activity, s: Session) {
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
         type = "application/json"
         putExtra(android.content.Intent.EXTRA_STREAM, uri)
-        putExtra(android.content.Intent.EXTRA_SUBJECT, "Seqüència (Voluntari): ${s.name}")
-        putExtra(android.content.Intent.EXTRA_TEXT, "Seqüència «${s.name}» per al mode Voluntari de Purgatònic. Obre el fitxer amb l'app.")
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "Seqüència (Manual): ${s.name}")
+        putExtra(android.content.Intent.EXTRA_TEXT, "Seqüència «${s.name}» per al mode Manual de Purgatònic. Obre el fitxer amb l'app.")
         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     a.startActivity(android.content.Intent.createChooser(send, "Comparteix «${s.name}»"))
 }
 
 /**
- * Si el text és una seqüència del mode Voluntari, la desa (a dalt de tot, amb un nom que no es repeteixi)
+ * Si el text és una seqüència del mode Manual, la desa (a dalt de tot, amb un nom que no es repeteixi)
  * i l'obre. Retorna false si no ho és.
  */
 fun importSession(a: Activity, text: String): Boolean {
