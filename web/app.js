@@ -1,12 +1,12 @@
 'use strict';
-const VERSIO = '0.3';
+const VERSIO = '0.4';
 const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
 // ------------------------------------------------------------------ ajustos
 
 const CLAU = 'purgatonic-ajustos';
-const SOLS = [['nota', 'nota sola'], ['buit', 'buit']];
+const SOLS = [['nota', 'nota sola'], ['buit', 'quinta buida']];
 const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena'], ['dis', 'disminuït']];
 
 const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', volum: 0.6 };
