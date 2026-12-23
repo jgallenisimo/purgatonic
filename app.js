@@ -1,5 +1,5 @@
 'use strict';
-const VERSIO = '0.4';
+const VERSIO = '0.5';
 const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -155,7 +155,7 @@ boto('amplitud', 'Ample · 5 octaves', () => ajustos.amplitud === 'ampli', () =>
 function pinta() {
   const titol = cataleg.titol(ajustos.nota, ajustos.tipus);
   $('acord').textContent = titol;
-  $('acord').classList.toggle('llarg', titol.length > 12);
+  $('acord').classList.toggle('llarg', titol.length > 11);
   $('resum').textContent = `${ajustos.natural ? 'NATURAL' : 'TEMPERADA'} · La ${ajustos.la} Hz · ${ajustos.amplitud === 'ampli' ? 'Ample' : 'Estret'}`;
   $('estat').textContent = sonant ? 'SONANT' : 'ATURAT';
   document.body.classList.toggle('sonant', sonant);
