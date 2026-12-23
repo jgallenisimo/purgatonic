@@ -7,6 +7,7 @@ package cat.cellodrone.proves
 object Cataleg {
     val notes: Array<String> = NOTE_NAMES.toTypedArray()
     val tipus: Array<String> = Chords.TYPES.map { it.code }.toTypedArray()
+    fun nom(tipus: String): String = Chords.byCode(tipus).spoken
     fun etiqueta(tipus: String): String = chordTypeLabel(Chords.byCode(tipus))
     fun titol(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).title()
 }

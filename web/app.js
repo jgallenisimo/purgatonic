@@ -1,5 +1,5 @@
 'use strict';
-const VERSIO = '0.5';
+const VERSIO = '0.6';
 const { Cataleg: cataleg } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -7,21 +7,25 @@ const $ = (id) => document.getElementById(id);
 
 const CLAU = 'purgatonic-ajustos';
 const SOLS = [['nota', 'nota sola'], ['buit', 'quinta buida']];
-const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena'], ['dis', 'disminuït']];
+const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena']];
+const esHabitual = (codi) => [...SOLS, ...HABITUALS].some(([c]) => c === codi);
 
-const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', volum: 0.6 };
+/** altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
+const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', volum: 0.6, altre: 'dis' };
 const valids = {
   nota: (v) => Number.isInteger(v) && v >= 0 && v < 12,
   tipus: (v) => cataleg.tipus.includes(v),
   natural: (v) => typeof v === 'boolean',
   la: (v) => [440, 441, 442].includes(v),
   amplitud: (v) => ['ampli', 'estret'].includes(v),
+  altre: (v) => cataleg.tipus.includes(v) && !esHabitual(v),
   volum: (v) => typeof v === 'number' && v >= 0 && v <= 1,
 };
 try {
   const desats = JSON.parse(localStorage.getItem(CLAU)) || {};
   for (const k in valids) if (valids[k](desats[k])) ajustos[k] = desats[k];
 } catch { /* navegació privada o dades malmeses: valors inicials */ }
+if (!esHabitual(ajustos.tipus)) ajustos.altre = ajustos.tipus;
 
 function desa() {
   try { localStorage.setItem(CLAU, JSON.stringify(ajustos)); } catch { /* sense emmagatzematge */ }
@@ -115,6 +119,7 @@ async function pantallaEncesa() {
 /** Canvia ajustos; si sona, el so canvia amb una fosa curta. */
 function canvia(canvis) {
   Object.assign(ajustos, canvis);
+  if (!esHabitual(ajustos.tipus)) ajustos.altre = ajustos.tipus;
   desa();
   node?.port.postMessage({ so: so() });
   pinta();
@@ -137,7 +142,7 @@ function boto(pare, text, triat, accio) {
   b.textContent = text;
   b.onclick = accio;
   $(pare).append(b);
-  botons.push([b, triat]);
+  if (triat) botons.push([b, triat]);
   return b;
 }
 
@@ -145,8 +150,8 @@ for (const n of [false, true]) boto('afinacio', n ? 'NATURAL' : 'TEMPERADA', () 
 cataleg.notes.forEach((nom, i) => boto('notes', nom, () => ajustos.nota === i, () => tria({ nota: i })));
 for (const [codi, nom] of SOLS) boto('sols', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
 for (const [codi, nom] of HABITUALS) boto('tipus', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
-const habitual = () => [...SOLS, ...HABITUALS].some(([codi]) => codi === ajustos.tipus);
-const mes = boto('tipus', 'Més…', () => !habitual(), () => $('tots').showModal());
+const altre = boto('tipus', '', () => ajustos.tipus === ajustos.altre, () => tria({ tipus: ajustos.altre }));
+boto('tipus', 'Més…', null, () => $('tots').showModal());
 for (const codi of cataleg.tipus) boto('llista', cataleg.etiqueta(codi), () => ajustos.tipus === codi, () => { $('tots').close(); tria({ tipus: codi }); });
 for (const la of [440, 441, 442]) boto('la', String(la), () => ajustos.la === la, () => canvia({ la }));
 boto('amplitud', 'Estret · 1 octava', () => ajustos.amplitud === 'estret', () => canvia({ amplitud: 'estret' }));
@@ -160,7 +165,7 @@ function pinta() {
   $('estat').textContent = sonant ? 'SONANT' : 'ATURAT';
   document.body.classList.toggle('sonant', sonant);
   $('toca').textContent = sonant ? 'Atura' : 'Toca';
-  mes.textContent = habitual() ? 'Més…' : ajustos.tipus;
+  altre.textContent = cataleg.nom(ajustos.altre);
   for (const [b, triat] of botons) b.setAttribute('aria-pressed', triat());
 }
 
