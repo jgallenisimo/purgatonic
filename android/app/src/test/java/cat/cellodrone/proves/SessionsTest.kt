@@ -19,3 +19,14 @@ class SessionsTest {
         assertEquals(0, SessionStore(File("/no/existeix.json")).load().size)
     }
 }
+
+class SymbolTest {
+    @org.junit.Test fun symbols() {
+        fun s(r: Int, c: String) = Chord(r, Chords.byCode(c)).symbol()
+        org.junit.Assert.assertEquals("Sol M", s(7, "M"))
+        org.junit.Assert.assertEquals("Re m", s(2, "m"))
+        org.junit.Assert.assertEquals("Sol 5", s(7, "buit"))
+        org.junit.Assert.assertEquals("Mi", s(4, "nota"))
+        org.junit.Assert.assertEquals("Si♭ m7(b5)", s(10, "m7(b5)"))
+    }
+}
