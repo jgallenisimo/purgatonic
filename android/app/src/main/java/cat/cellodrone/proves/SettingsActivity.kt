@@ -46,7 +46,7 @@ class SettingsActivity : DroneActivity() {
 
         content.addView(section("PEDAL"))
         val pedal = card()
-        pedal.addView(text("Per passar d'acord en mode Voluntari amb un pedal Bluetooth de passar pàgines. " +
+        pedal.addView(text("Per passar d'acord en mode Manual amb un pedal Bluetooth de passar pàgines. " +
             "La majoria funcionen sense fer res; si el teu no respon, assigna'l aquí.", 14f, muted = true))
         pedalInfo = text("", 15f).apply { setPadding(0, px(8), 0, 0) }
         pedal.addView(pedalInfo)

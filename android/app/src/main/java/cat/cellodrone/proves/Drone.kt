@@ -19,11 +19,15 @@ object Drone {
 
     var chord = Chord(0, Chords.byCode("M"))
         private set
-    var natural = false
+    /** Per defecte (Jordi, 23-12-2026): afinació NATURAL i La 442. El que ja s'hagi triat es respecta. */
+    const val DEFAULT_NATURAL = true
+    const val DEFAULT_A4 = 442.0
+
+    var natural = DEFAULT_NATURAL
         private set
     var width = Width.WIDE
         private set
-    var a4 = 440.0
+    var a4 = DEFAULT_A4
         private set
     /** Posició del lliscador de volum, de 0 a 1 (en decibels: vegeu Loudness). */
     var volume = 0.8
@@ -40,9 +44,9 @@ object Drone {
         app = c.applicationContext
         engine = AudioEngine(app.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
         val p = prefs
-        natural = p.getBoolean("natural", false)
+        natural = p.getBoolean("natural", DEFAULT_NATURAL)
         width = Width.entries.firstOrNull { it.code == p.getString("amplitud", null) } ?: Width.WIDE
-        a4 = p.getFloat("la", 440f).toDouble()
+        a4 = p.getFloat("la", DEFAULT_A4.toFloat()).toDouble()
         // «volum_pos» = posició del lliscador (en dB, Loudness). El «volum» antic era lineal: es converteix
         // perquè la primera vegada soni igual que abans.
         volume = if (p.contains("volum_pos")) p.getFloat("volum_pos", 0.8f).toDouble()

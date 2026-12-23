@@ -35,13 +35,14 @@ class SessionStore(private val file: File) {
     }
 }
 
-/** Fitxer per compartir una seqüència del mode Voluntari (JSON amb una marca de format). */
+/** Fitxer per compartir una seqüència del mode Manual (JSON amb una marca de format). */
 object SessionFile {
+    // «voluntari» era el nom del mode a la 3.2: es manté perquè els fitxers ja compartits es continuïn obrint.
     private const val FORMAT = "purgatonic-voluntari"
 
     fun encode(s: Session): String = s.toJson().put("format", FORMAT).put("versio", 1).toString(1)
 
-    /** null si el text no és una seqüència del mode Voluntari. */
+    /** null si el text no és una seqüència del mode Manual. */
     fun decode(text: String): Session? = runCatching {
         val j = JSONObject(text)
         if (j.optString("format") != FORMAT || !j.has("acords")) null else Session.fromJson(j)
