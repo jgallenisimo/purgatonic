@@ -14,12 +14,13 @@ import android.widget.SeekBar
 import android.widget.TextView
 
 /**
- * Pantalla Tocar: l'acord en gran, 12 botons de nota, els tipus d'acord habituals (i «Més…» per a la
- * resta del catàleg), TEMPERADA/NATURAL, volum i, a baix, «Parla» i «Toca/Atura».
+ * Pantalla Tocar: l'acord en gran, 12 botons de nota, nota sola/buit, els acords habituals (i «Més…» per a la
+ * resta del catàleg), estret/ample, TEMPERADA/NATURAL, volum i, a baix, «Parla» i «Toca/Atura».
  * Tocar una nota o un tipus el fa sonar de seguida.
  */
 class MainActivity : DroneActivity() {
-    private val kinds = listOf("nota" to "nota sola", "buit" to "buit", "M" to "major", "m" to "menor", "7" to "setena")
+    /** Primera secció: nota sola i buit; segona: els acords habituals (i «Més…»). */
+    private val kinds = listOf("nota" to "nota sola", "buit" to "buit", "M" to "major", "m" to "menor", "7" to "setena", "dis" to "disminuït")
 
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
@@ -29,6 +30,7 @@ class MainActivity : DroneActivity() {
     private lateinit var noteButtons: List<Button>
     private lateinit var kindButtons: List<Button>
     private lateinit var moreButton: Button
+    private lateinit var widthButtons: List<Button>
     private lateinit var volumeBar: SeekBar
     private lateinit var prompt: TextView
     private lateinit var talk: Button
@@ -76,9 +78,16 @@ class MainActivity : DroneActivity() {
         // Tipus d'acord habituals + «Més…»
         kindButtons = kinds.map { (code, label) -> choice(label) { Drone.play(Chord(Drone.chord.root, Chords.byCode(code))) } }
         moreButton = choice("Més…") { pickOtherType() }
-        (kindButtons + moreButton).chunked(3).forEachIndexed { r, line ->
-            content.addView(row(line, 50), lp(MATCH, WRAP).apply { topMargin = px(if (r == 0) 14 else 6) })
+        content.addView(row(kindButtons.take(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
+        val chords = kindButtons.drop(2) + moreButton
+        content.addView(row(chords.take(3), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
+        content.addView(row(chords.drop(3), 50), lp(MATCH, WRAP).apply { topMargin = px(6) })
+
+        // Amplitud: estret o ample
+        widthButtons = listOf(Width.NARROW, Width.WIDE).map { w ->
+            choice(if (w == Width.NARROW) "Estret · 1 octava" else "Ample · 5 octaves") { Drone.setWidth(w) }
         }
+        content.addView(row(widthButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
 
         // Afegeix a una sessió
         content.addView(Button(this).apply {
@@ -145,6 +154,7 @@ class MainActivity : DroneActivity() {
         val common = kinds.indexOfFirst { it.first == c.type.code }
         kindButtons.forEachIndexed { i, b -> mark(b, i == common) }
         mark(moreButton, common < 0)
+        widthButtons.forEachIndexed { i, b -> mark(b, (i == 1) == (Drone.width == Width.WIDE)) }
         moreButton.text = if (common < 0) c.type.code else "Més…"
         if (volumeBar.progress != (Drone.volume * 100).toInt()) volumeBar.progress = (Drone.volume * 100).toInt()
         play.text = if (Drone.playing) "Atura" else "Toca"

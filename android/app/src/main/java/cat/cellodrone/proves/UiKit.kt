@@ -8,13 +8,24 @@ import android.widget.ArrayAdapter
 import android.widget.Spinner
 
 /**
- * Android 15+ dibuixa l'app de vora a vora: el contingut comença sota la barra d'estat i la barra
- * de títol (que el taparien) i acaba sobre la barra de navegació.
+ * Android 15+ dibuixa l'app de vora a vora. El marge de dalt es mesura sobre la pantalla real:
+ * el que calgui perquè el contingut comenci just sota la barra de títol (o la barra d'estat), ni més
+ * ni menys. Abans s'hi sumava l'alçada de la barra a ull i, en alguns mòbils, quedava una franja buida
+ * sota l'encapçalament on el contingut desapareixia en fer scroll.
  */
 fun applySystemBarPadding(view: View) {
-    val tv = android.util.TypedValue()
-    val barAttr = if (view.context.theme.resolveAttribute(android.R.attr.actionBarSize, tv, true))
-        android.util.TypedValue.complexToDimensionPixelSize(tv.data, view.resources.displayMetrics) else 0
+    var insetTop = 0
+    fun fixTop() {
+        val activity = view.context as? android.app.Activity
+        val bar = activity?.window?.decorView?.findViewById<View>(
+            view.resources.getIdentifier("action_bar_container", "id", "android"))
+        val mine = IntArray(2).also { view.getLocationInWindow(it) }[1]
+        val limit = if (bar != null && bar.isShown && bar.height > 0)
+            IntArray(2).also { bar.getLocationInWindow(it) }[1] + bar.height
+        else insetTop
+        val top = maxOf(0, limit - mine)
+        if (top != view.paddingTop) view.setPadding(view.paddingLeft, top, view.paddingRight, view.paddingBottom)
+    }
     view.setOnApplyWindowInsetsListener { v, insets ->
         val (l, t, r, b) = if (android.os.Build.VERSION.SDK_INT >= 30) {
             val i = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
@@ -23,13 +34,13 @@ fun applySystemBarPadding(view: View) {
             @Suppress("DEPRECATION")
             listOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
         }
-        // Vora a vora (Android 15 o més amb targetSdk 35): el contingut comença a dalt de tot, sota la barra
-        // de títol. En versions anteriors el sistema ja el col·loca sota la barra.
-        val bar = (v.context as? android.app.Activity)?.actionBar?.let { ab -> if (ab.isShowing) maxOf(ab.height, barAttr) else 0 } ?: 0
-        val top = if (android.os.Build.VERSION.SDK_INT >= 35) t + bar else 0
-        v.setPadding(l, top, r, b)
+        insetTop = t
+        v.setPadding(l, v.paddingTop, r, b)
+        v.post { fixTop() }
         insets
     }
+    // La posició real només se sap després de dibuixar; es torna a comprovar si canvia la disposició.
+    view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fixTop() }
 }
 
 /** Desplegable amb una llista d'opcions. onPick també es crida amb la selecció inicial. */
