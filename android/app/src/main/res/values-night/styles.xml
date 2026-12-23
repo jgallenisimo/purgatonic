@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Celmat" parent="android:Theme.Material">
+    <style name="Celmat" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorPrimary">@color/celmat_card</item>
         <item name="android:colorPrimaryDark">@color/celmat_window</item>
         <item name="android:colorAccent">@color/celmat_accent</item>
@@ -11,5 +11,7 @@
         <item name="android:textColorPrimary">@color/celmat_ink</item>
         <item name="android:textColorSecondary">@color/celmat_muted</item>
         <item name="android:fontFamily">@font/jost</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

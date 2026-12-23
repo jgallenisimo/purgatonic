@@ -58,8 +58,7 @@ class SessionActivity : DroneActivity() {
         list = sessionStore(this).load()
         index = intent.getIntExtra("sessio", 0)
         if (index !in list.indices) { finish(); return }
-        actionBar?.setDisplayHomeAsUpEnabled(true)
-        setContentView(buildUi())
+        setScreen(buildUi(), up = true)
         Celmat.style(findViewById(android.R.id.content))
         fillTiles()
         // Si ja sonava alguna cosa, continua sonant amb el primer acord de la sessió.
@@ -109,7 +108,6 @@ class SessionActivity : DroneActivity() {
         val screen = vertical()
         screen.addView(ScrollView(this).apply { addView(content) }, lp(MATCH, 0, 1f))
         screen.addView(bottom)
-        applySystemBarPadding(screen)
         return screen
     }
 

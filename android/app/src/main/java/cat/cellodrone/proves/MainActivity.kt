@@ -14,13 +14,13 @@ import android.widget.SeekBar
 import android.widget.TextView
 
 /**
- * Pantalla Tocar: l'acord en gran, 12 botons de nota, nota sola/buit, els acords habituals (i «Més…» per a la
+ * Pantalla Tocar: l'acord en gran, 12 botons de nota, nota sola/quinta buida, els acords habituals (i «Més…» per a la
  * resta del catàleg), estret/ample, TEMPERADA/NATURAL, volum i, a baix, «Toca/Atura».
  * Tocar una nota o un tipus el fa sonar de seguida.
  */
 class MainActivity : DroneActivity() {
-    /** Primera secció: nota sola i buit; segona: els acords habituals (i «Més…»). */
-    private val kinds = listOf("nota" to "nota sola", "buit" to "buit", "M" to "major", "m" to "menor", "7" to "setena", "dis" to "disminuït")
+    /** Primera secció: nota sola i quinta buida; segona: els acords habituals (i «Més…»). */
+    private val kinds = listOf("nota" to "nota sola", "buit" to "quinta buida", "M" to "major", "m" to "menor", "7" to "setena", "dis" to "disminuït")
 
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
@@ -37,7 +37,7 @@ class MainActivity : DroneActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(buildUi())
+        setScreen(buildUi())
         Celmat.style(findViewById(android.R.id.content))
         AboutMenu.showVersionInTitle(this)
         refresh()
@@ -122,7 +122,6 @@ class MainActivity : DroneActivity() {
         val screen = vertical()
         screen.addView(ScrollView(this).apply { addView(content) }, lp(MATCH, 0, 1f))
         screen.addView(bottom)
-        applySystemBarPadding(screen)
         return screen
     }
 

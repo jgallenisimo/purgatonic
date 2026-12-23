@@ -19,7 +19,6 @@ class SessionsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Drone.init(this)
-        actionBar?.setDisplayHomeAsUpEnabled(true)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(12), px(16), px(16)) }
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(listBox)
@@ -31,8 +30,7 @@ class SessionsActivity : Activity() {
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         screen.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottom)
-        applySystemBarPadding(screen)
-        setContentView(screen)
+        setScreen(screen, up = true)
     }
 
     override fun onResume() {
