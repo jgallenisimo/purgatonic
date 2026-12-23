@@ -108,6 +108,7 @@ class SettingsActivity : DroneActivity() {
             Drone.stop()
             startActivity(Intent(this, AccompanimentActivity::class.java))
         })
+        mes.addView(link("Fes saber a en Jordi que la fas servir") { openUsageForm() })
         mes.addView(link("Sobre l'app") { AboutMenu.show(this) })
         content.addView(mes, lp(MATCH, WRAP))
 
@@ -135,6 +136,17 @@ class SettingsActivity : DroneActivity() {
     }
 
     override fun showPrompt(text: String) = setPrompt(prompt, text)
+
+    /** Formulari voluntari de Jordi: s'obre al navegador; l'app no envia res pel seu compte. */
+    private fun openUsageForm() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(AboutMenu.USAGE_FORM)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            AlertDialog.Builder(this).setTitle("No hi ha cap navegador")
+                .setMessage("Per obrir el formulari cal un navegador. També el pots obrir des d'un altre aparell:\n\n${AboutMenu.USAGE_FORM}")
+                .setPositiveButton("D'acord", null).show()
+        }
+    }
 
     private fun keyName(k: Int) = if (k < 0) "—" else KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_").lowercase().replace('_', ' ')
 
