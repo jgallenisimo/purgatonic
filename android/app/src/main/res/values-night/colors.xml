@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta Celmat, tema fosc: negre amb detalls taronja -->
+<resources>
+    <color name="celmat_accent">#FB4202</color>
+    <color name="celmat_on_accent">#111111</color>
+    <color name="celmat_accent_soft">#3A1608</color>
+    <color name="celmat_window">#000000</color>
+    <color name="celmat_card">#111111</color>
+    <color name="celmat_panel">#0B0B0B</color>
+    <color name="celmat_ink">#F4F2F0</color>
+    <color name="celmat_muted">#A3A3A3</color>
+    <color name="celmat_line">#2A2A2A</color>
+</resources>

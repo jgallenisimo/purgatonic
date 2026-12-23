@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta Celmat, tema clar (com el catàleg) -->
+<resources>
+    <color name="celmat_accent">#FB4202</color>
+    <color name="celmat_on_accent">#111111</color>
+    <color name="celmat_accent_soft">#FFE1D4</color>
+    <color name="celmat_window">#F4F2F0</color>
+    <color name="celmat_card">#FFFFFF</color>
+    <color name="celmat_panel">#FFFFFF</color>
+    <color name="celmat_ink">#111111</color>
+    <color name="celmat_muted">#5C5C5C</color>
+    <color name="celmat_line">#E3DFDB</color>
+</resources>

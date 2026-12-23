@@ -1,0 +1,130 @@
+package cat.cellodrone.proves
+
+import android.content.Context
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+
+/**
+ * El drone de tota l'app: què sona, com sona i si sona. Les pantalles Tocar, Sessions i Ajustos
+ * en comparteixen un de sol, de manera que l'acord no s'atura en canviar de pantalla.
+ * Els ajustos (afinació, amplitud, La, volum) es guarden i es recuperen en obrir l'app.
+ */
+object Drone {
+    private lateinit var app: Context
+    lateinit var engine: AudioEngine
+        private set
+    /** Reconeixement de veu: un sol model carregat per a tota l'app. */
+    val voice by lazy { VoiceInput(app) }
+    val prefs get() = app.getSharedPreferences("ajustos", Context.MODE_PRIVATE)
+    private val main = Handler(Looper.getMainLooper())
+
+    var chord = Chord(0, Chords.byCode("M"))
+        private set
+    var natural = false
+        private set
+    var width = Width.WIDE
+        private set
+    var a4 = 440.0
+        private set
+    var volume = 0.6
+        private set
+    var playing = false
+        private set
+    /** Mentre escolta una ordre, el drone calla sense deixar d'estar «en marxa». */
+    private var muted = false
+
+    private val listeners = mutableSetOf<() -> Unit>()
+
+    fun init(c: Context) {
+        if (::app.isInitialized) return
+        app = c.applicationContext
+        engine = AudioEngine(app.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+        val p = prefs
+        natural = p.getBoolean("natural", false)
+        width = Width.entries.firstOrNull { it.code == p.getString("amplitud", null) } ?: Width.WIDE
+        a4 = p.getFloat("la", 440f).toDouble()
+        volume = p.getFloat("volum", 0.6f).toDouble()
+        val type = Chords.TYPES.firstOrNull { it.code == p.getString("tipus", null) } ?: Chords.byCode("M")
+        chord = Chord(p.getInt("nota", 0).coerceIn(0, 11), type)
+    }
+
+    fun listen(l: () -> Unit) { listeners += l }
+    fun unlisten(l: () -> Unit) { listeners -= l }
+    private fun changed() = main.post { listeners.toList().forEach { it() } }
+
+    fun partials() = DroneDesign.chordPartials(chord, natural, a4, width)
+
+    private fun restart() {
+        if (!playing) return
+        engine.stop()
+        engine.start(null, partials(), if (muted) 0.0 else volume)
+    }
+
+    /** Fa sonar aquest acord (si no sonava, comença). */
+    fun play(c: Chord) {
+        chord = c
+        prefs.edit().putInt("nota", c.root).putString("tipus", c.type.code).apply()
+        if (playing) restart() else start()
+        changed()
+    }
+
+    /** Canvia l'acord triat sense fer-lo sonar si estava aturat. */
+    fun select(c: Chord) {
+        chord = c
+        prefs.edit().putInt("nota", c.root).putString("tipus", c.type.code).apply()
+        restart(); changed()
+    }
+
+    fun start() {
+        if (playing) return
+        playing = true
+        engine.start(null, partials(), if (muted) 0.0 else volume)
+        changed()
+    }
+
+    fun stop() {
+        if (!playing) return
+        playing = false
+        engine.stop()
+        changed()
+    }
+
+    fun toggle() = if (playing) stop() else start()
+
+    fun setTuning(n: Boolean) {
+        if (n == natural) return
+        natural = n; prefs.edit().putBoolean("natural", n).apply(); restart(); changed()
+    }
+
+    fun setWidth(w: Width) {
+        if (w == width) return
+        width = w; prefs.edit().putString("amplitud", w.code).apply(); restart(); changed()
+    }
+
+    fun setA4(v: Double) {
+        if (v == a4) return
+        a4 = v; prefs.edit().putFloat("la", v.toFloat()).apply(); restart(); changed()
+    }
+
+    fun setVolume(v: Double) {
+        volume = v.coerceIn(0.0, 1.0)
+        prefs.edit().putFloat("volum", volume.toFloat()).apply()
+        if (!muted) engine.setDroneVolume(volume)
+        changed()
+    }
+
+    fun mute(on: Boolean) {
+        muted = on
+        engine.setDroneVolume(if (on) 0.0 else volume)
+    }
+
+    /** Línia curta per sota de l'acord: «NATURAL · La 442 Hz · Ample». */
+    fun summary() = "${if (natural) "NATURAL" else "TEMPERADA"} · La ${a4.toInt()} Hz · ${if (width == Width.WIDE) "Ample" else "Estret"}"
+}
+
+/** Nom de l'acord per a la pantalla, amb majúscula inicial: «Re menor», «Sol», «Do setena». */
+fun Chord.title(): String {
+    val name = if (type.code == "nota") NOTE_NAMES[root] else label
+    return name.replaceFirstChar { it.uppercase() }
+}

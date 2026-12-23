@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Celmat" parent="android:Theme.Material.Light">
+        <item name="android:colorPrimary">@color/celmat_card</item>
+        <item name="android:colorPrimaryDark">@color/celmat_window</item>
+        <item name="android:colorAccent">@color/celmat_accent</item>
+        <item name="android:colorControlActivated">@color/celmat_accent</item>
+        <item name="android:colorControlNormal">@color/celmat_muted</item>
+        <item name="android:colorBackground">@color/celmat_window</item>
+        <item name="android:windowBackground">@color/celmat_window</item>
+        <item name="android:textColorPrimary">@color/celmat_ink</item>
+        <item name="android:textColorSecondary">@color/celmat_muted</item>
+        <item name="android:fontFamily">@font/jost</item>
+    </style>
+</resources>

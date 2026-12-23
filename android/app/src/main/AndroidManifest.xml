@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Només per baixar una vegada el model de veu, si l'usuari activa les ordres de veu -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:label="Purgatònic"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Celmat"
+        android:allowBackup="false">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SessionsActivity"
+            android:label="Sessions"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".SessionActivity"
+            android:label="Sessió"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".SettingsActivity"
+            android:label="Ajustos"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".AccompanimentActivity"
+            android:label="Acompanyament i metrònom"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait">
+            <!-- Obrir un acompanyament compartit (WhatsApp, correu, gestor de fitxers…) -->
+            <intent-filter android:label="Purgatònic">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter android:label="Purgatònic">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="Purgatònic">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="cat.cellodrone.proves.compartir"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>
