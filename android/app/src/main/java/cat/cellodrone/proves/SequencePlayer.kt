@@ -53,6 +53,7 @@ class SequencePlayer(private val sampleRate: Int = AudioEngine.SAMPLE_RATE) {
         val track = mediaTrack()
         val block = sampleRate / 100
         val mix = DoubleArray(block)
+        val limiter = Limiter(sampleRate)
         val out = ShortArray(block)
         val fading = ArrayList<DroneVoice>()
         var pos = 0.0                     // posició en temps (pot ser fraccionària)
@@ -99,6 +100,7 @@ class SequencePlayer(private val sampleRate: Int = AudioEngine.SAMPLE_RATE) {
                 }
                 flush(block)
                 fading.removeAll { it.silent }
+                limiter.process(mix, 0, block)
                 for (i in 0 until block) out[i] = (mix[i].coerceIn(-1.0, 1.0) * 32767).toInt().toShort()
                 track.write(out, 0, block)
                 if (endFrames >= 0) {

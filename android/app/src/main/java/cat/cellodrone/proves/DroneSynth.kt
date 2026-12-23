@@ -68,17 +68,19 @@ class DroneVoice(partials: List<Partial>, private val sampleRate: Int, seed: Lon
     init {
         val rnd = java.util.Random(seed)
         phase = DoubleArray(partials.size) { rnd.nextDouble() * 2 * PI }
-        // Valor eficaç de 0,18 a volum 1: amb fases aleatòries el pic queda per sota de ~0,8.
+        // Valor eficaç Loudness.LEVEL_RMS a volum màxim; els pics que passin del sostre els agafa el limitador.
         val rms = kotlin.math.sqrt(partials.sumOf { it.amp * it.amp } / 2)
-        amp = DoubleArray(partials.size) { partials[it].amp * 0.18 / max(rms, 1e-9) }
+        amp = DoubleArray(partials.size) { partials[it].amp * Loudness.LEVEL_RMS / max(rms, 1e-9) }
     }
 
     private var mixBuf = DoubleArray(0)
+    private val limiter = Limiter(sampleRate)
 
     fun render(out: ShortArray, frames: Int) {
         if (mixBuf.size < frames) mixBuf = DoubleArray(frames)
         java.util.Arrays.fill(mixBuf, 0, frames, 0.0)
         mix(mixBuf, frames)
+        limiter.process(mixBuf, 0, frames)
         for (i in 0 until frames) out[i] = (mixBuf[i].coerceIn(-1.0, 1.0) * 32767).toInt().toShort()
     }
 
@@ -99,4 +101,75 @@ class DroneVoice(partials: List<Partial>, private val sampleRate: Int, seed: Lon
     }
 
     val silent: Boolean get() = abs(gain) < 1e-6 && targetGain == 0.0
+}
+
+/**
+ * Volum (Jordi, 23-12-2026: el lliscador només es notava a l'esquerra i volia més so).
+ * - El lliscador va en decibels: posició p de 0 a 1 → guany 10^(RANGE_DB·(p−1)/20); p = 0 és silenci.
+ *   Cada tram del lliscador canvia el volum la mateixa quantitat a l'oïda (de −40 dB a 0 dB).
+ * - Nivell a volum màxim: valor eficaç 0,30 (abans 0,18): +4,4 dB. Amb els acords més densos (25 notes)
+ *   això fa pics de fins a ~1,4: el limitador els rebaixa (fins a −3 dB, un 6 % del temps) sense retallar.
+ * No depèn del volum del sistema. La web fa servir les mateixes xifres.
+ */
+object Loudness {
+    const val LEVEL_RMS = 0.30
+    const val OLD_LEVEL_RMS = 0.18
+    const val RANGE_DB = 40.0
+
+    fun gain(position: Double): Double =
+        if (position <= 0.0) 0.0 else 10.0.pow(RANGE_DB * (position.coerceAtMost(1.0) - 1.0) / 20.0)
+
+    fun position(gain: Double): Double =
+        if (gain <= 0.0) 0.0 else (1.0 + 20.0 * kotlin.math.log10(gain) / RANGE_DB).coerceIn(0.0, 1.0)
+
+    /** Volum desat per les versions anteriors (lineal, nivell 0,18) → posició nova que sona igual. */
+    fun migrate(oldLinear: Double): Double = position(oldLinear * OLD_LEVEL_RMS / LEVEL_RMS)
+}
+
+/**
+ * Limitador de pics amb 5 ms d'anticipació: mai no deixa passar res per sobre de CEILING i, com que
+ * veu venir els pics, abaixa el guany a poc a poc en comptes de retallar (el so continua net).
+ * Va mostra a mostra, així que no depèn de la mida dels blocs.
+ *   need[n] = min(1, CEILING/|x[n]|)
+ *   m[n]    = mínim de need en les últimes L+1 mostres (L = 5 ms)
+ *   g[n]    = min(m[n], g[n−1] + (1 − g[n−1])·(1 − e^(−1/(RELEASE_S·sr))))
+ *   y[n]    = x[n − L] · g[n]
+ */
+class Limiter(sampleRate: Int) {
+    companion object {
+        const val CEILING = 0.98
+        const val LOOKAHEAD_S = 0.005
+        const val RELEASE_S = 0.25
+    }
+    private val l = kotlin.math.round(LOOKAHEAD_S * sampleRate).toInt().coerceAtLeast(1)
+    private val delay = DoubleArray(l)
+    private var dPos = 0
+    private val rel = 1 - kotlin.math.exp(-1.0 / (RELEASE_S * sampleRate))
+    private var g = 1.0
+    // Cua monòtona per al mínim de finestra: valors i número de mostra
+    private val qVal = DoubleArray(l + 2)
+    private val qIdx = LongArray(l + 2)
+    private var qHead = 0
+    private var qSize = 0
+    private var n = 0L
+
+    fun process(buf: DoubleArray, from: Int, frames: Int) {
+        val cap = qVal.size
+        for (i in from until from + frames) {
+            val x = buf[i]
+            val a = abs(x)
+            val need = if (a > CEILING) CEILING / a else 1.0
+            // treu de la cua els valors més grans (no poden ser mai el mínim) i els que ja han sortit
+            while (qSize > 0 && qVal[(qHead + qSize - 1) % cap] >= need) qSize--
+            qVal[(qHead + qSize) % cap] = need; qIdx[(qHead + qSize) % cap] = n; qSize++
+            while (qIdx[qHead] < n - l) { qHead = (qHead + 1) % cap; qSize-- }
+            val m = qVal[qHead]
+            g = minOf(m, g + (1 - g) * rel)
+            val delayed = delay[dPos]
+            delay[dPos] = x
+            dPos = (dPos + 1) % l
+            buf[i] = delayed * g
+            n++
+        }
+    }
 }

@@ -25,7 +25,8 @@ object Drone {
         private set
     var a4 = 440.0
         private set
-    var volume = 0.6
+    /** Posició del lliscador de volum, de 0 a 1 (en decibels: vegeu Loudness). */
+    var volume = 0.8
         private set
     var playing = false
         private set
@@ -42,7 +43,10 @@ object Drone {
         natural = p.getBoolean("natural", false)
         width = Width.entries.firstOrNull { it.code == p.getString("amplitud", null) } ?: Width.WIDE
         a4 = p.getFloat("la", 440f).toDouble()
-        volume = p.getFloat("volum", 0.6f).toDouble()
+        // «volum_pos» = posició del lliscador (en dB, Loudness). El «volum» antic era lineal: es converteix
+        // perquè la primera vegada soni igual que abans.
+        volume = if (p.contains("volum_pos")) p.getFloat("volum_pos", 0.8f).toDouble()
+            else Loudness.migrate(p.getFloat("volum", 0.6f).toDouble()).also { p.edit().putFloat("volum_pos", it.toFloat()).apply() }
         val type = Chords.TYPES.firstOrNull { it.code == p.getString("tipus", null) } ?: Chords.byCode("M")
         chord = Chord(p.getInt("nota", 0).coerceIn(0, 11), type)
         // Les ordres de veu ja no hi són (Jordi, 23-12-2026): s'esborra el model de veu baixat (~70 MB).
@@ -59,7 +63,7 @@ object Drone {
     private fun restart() {
         if (!playing) return
         engine.stop()
-        engine.start(null, partials(), if (muted) 0.0 else volume)
+        engine.start(null, partials(), if (muted) 0.0 else Loudness.gain(volume))
     }
 
     /** Fa sonar aquest acord (si no sonava, comença). */
@@ -80,7 +84,7 @@ object Drone {
     fun start() {
         if (playing) return
         playing = true
-        engine.start(null, partials(), if (muted) 0.0 else volume)
+        engine.start(null, partials(), if (muted) 0.0 else Loudness.gain(volume))
         changed()
     }
 
@@ -110,14 +114,14 @@ object Drone {
 
     fun setVolume(v: Double) {
         volume = v.coerceIn(0.0, 1.0)
-        prefs.edit().putFloat("volum", volume.toFloat()).apply()
-        if (!muted) engine.setDroneVolume(volume)
+        prefs.edit().putFloat("volum_pos", volume.toFloat()).apply()
+        if (!muted) engine.setDroneVolume(Loudness.gain(volume))
         changed()
     }
 
     fun mute(on: Boolean) {
         muted = on
-        engine.setDroneVolume(if (on) 0.0 else volume)
+        engine.setDroneVolume(if (on) 0.0 else Loudness.gain(volume))
     }
 
     /** Línia curta per sota de l'acord: «NATURAL · La 442 Hz · Ample». */

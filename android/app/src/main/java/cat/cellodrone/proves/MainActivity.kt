@@ -20,7 +20,10 @@ import android.widget.TextView
  */
 class MainActivity : DroneActivity() {
     /** Primera secció: nota sola i quinta buida; segona: els acords habituals (i «Més…»). */
-    private val kinds = listOf("nota" to "nota sola", "buit" to "quinta buida", "M" to "major", "m" to "menor", "7" to "setena", "dis" to "disminuït")
+    private val kinds = listOf("nota" to "nota sola", "buit" to "quinta buida", "M" to "major", "m" to "menor", "7" to "setena")
+    /** El botó de l'esquerra de «Més…»: comença sent «disminuït» i passa a ser l'últim tipus triat a «Més…». */
+    private lateinit var slotButton: Button
+    private val slotType get() = Chords.TYPES.firstOrNull { it.code == prefs.getString("tipus_extra", "dis") } ?: Chords.byCode("dis")
 
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
@@ -77,10 +80,10 @@ class MainActivity : DroneActivity() {
         // Tipus d'acord habituals + «Més…»
         kindButtons = kinds.map { (code, label) -> choice(label) { Drone.play(Chord(Drone.chord.root, Chords.byCode(code))) } }
         moreButton = choice("Més…") { pickOtherType() }
+        slotButton = choice("") { Drone.play(Chord(Drone.chord.root, slotType)) }.apply { maxLines = 2 }
         content.addView(row(kindButtons.take(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
-        val chords = kindButtons.drop(2) + moreButton
-        content.addView(row(chords.take(3), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
-        content.addView(row(chords.drop(3), 50), lp(MATCH, WRAP).apply { topMargin = px(6) })
+        content.addView(row(kindButtons.drop(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
+        content.addView(row(listOf(slotButton, moreButton), 56), lp(MATCH, WRAP).apply { topMargin = px(6) })
 
         // Amplitud: estret o ample
         widthButtons = listOf(Width.NARROW, Width.WIDE).map { w ->
@@ -129,7 +132,11 @@ class MainActivity : DroneActivity() {
         val types = Chords.TYPES
         android.app.AlertDialog.Builder(this)
             .setTitle("Tipus d'acord")
-            .setItems(types.map { chordTypeLabel(it) }.toTypedArray()) { _, i -> Drone.play(Chord(Drone.chord.root, types[i])) }
+            .setItems(types.map { chordTypeLabel(it) }.toTypedArray()) { _, i ->
+                // Un tipus que no té botó propi passa al botó de l'esquerra de «Més…» i s'hi queda.
+                if (kinds.none { it.first == types[i].code }) prefs.edit().putString("tipus_extra", types[i].code).apply()
+                Drone.play(Chord(Drone.chord.root, types[i]))
+            }
             .show()
     }
 
@@ -148,9 +155,10 @@ class MainActivity : DroneActivity() {
         noteButtons.forEachIndexed { i, b -> mark(b, i == c.root) }
         val common = kinds.indexOfFirst { it.first == c.type.code }
         kindButtons.forEachIndexed { i, b -> mark(b, i == common) }
-        mark(moreButton, common < 0)
+        slotButton.text = slotType.spoken
+        mark(slotButton, common < 0 && c.type == slotType)
+        mark(moreButton, false)
         widthButtons.forEachIndexed { i, b -> mark(b, (i == 1) == (Drone.width == Width.WIDE)) }
-        moreButton.text = if (common < 0) c.type.code else "Més…"
         if (volumeBar.progress != (Drone.volume * 100).toInt()) volumeBar.progress = (Drone.volume * 100).toInt()
         play.text = if (Drone.playing) "Atura" else "Toca"
     }

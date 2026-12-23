@@ -7,8 +7,16 @@ package cat.cellodrone.proves
 object Cataleg {
     val notes: Array<String> = NOTE_NAMES.toTypedArray()
     val tipus: Array<String> = Chords.TYPES.map { it.code }.toTypedArray()
+    fun nom(tipus: String): String = Chords.byCode(tipus).spoken
     fun etiqueta(tipus: String): String = chordTypeLabel(Chords.byCode(tipus))
     fun titol(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).title()
+}
+
+/** El lliscador de volum, en decibels: posició de 0 a 1 → guany. */
+object Volum {
+    fun guany(posicio: Double): Double = Loudness.gain(posicio)
+    /** Volum lineal desat per la web 0.5 o anterior → posició que sona igual. */
+    fun migra(lineal: Double): Double = Loudness.migrate(lineal)
 }
 
 /** El drone per al fil d'àudio del navegador (AudioWorklet). */

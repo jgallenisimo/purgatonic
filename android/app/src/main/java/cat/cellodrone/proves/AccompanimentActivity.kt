@@ -95,8 +95,9 @@ class AccompanimentActivity : Activity() {
             addView(TextView(this@AccompanimentActivity).apply { text = title; minWidth = (64 * dp).toInt() })
             addView(slider(initial, onChange), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
-        bottom.addView(volumeRow("Acords", player.chordVolume) { player.chordVolume = it })
-        bottom.addView(volumeRow("Clic", player.clickVolume) { player.clickVolume = it })
+        // Lliscadors en decibels (Loudness), com a Tocar.
+        bottom.addView(volumeRow("Acords", Loudness.position(player.chordVolume)) { player.chordVolume = Loudness.gain(it) })
+        bottom.addView(volumeRow("Clic", Loudness.position(player.clickVolume)) { player.clickVolume = Loudness.gain(it) })
         val tempoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         fun tempoButton(t: String, d: Int) = Button(this).apply { text = t; setOnClickListener { changeTempo(d) } }
         tempoRow.addView(tempoButton("−5", -5), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
