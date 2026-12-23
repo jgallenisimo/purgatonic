@@ -14,8 +14,6 @@ object Drone {
     private lateinit var app: Context
     lateinit var engine: AudioEngine
         private set
-    /** Reconeixement de veu: un sol model carregat per a tota l'app. */
-    val voice by lazy { VoiceInput(app) }
     val prefs get() = app.getSharedPreferences("ajustos", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
 
@@ -31,7 +29,7 @@ object Drone {
         private set
     var playing = false
         private set
-    /** Mentre escolta una ordre, el drone calla sense deixar d'estar «en marxa». */
+    /** El drone calla sense deixar d'estar «en marxa». */
     private var muted = false
 
     private val listeners = mutableSetOf<() -> Unit>()
@@ -47,6 +45,9 @@ object Drone {
         volume = p.getFloat("volum", 0.6f).toDouble()
         val type = Chords.TYPES.firstOrNull { it.code == p.getString("tipus", null) } ?: Chords.byCode("M")
         chord = Chord(p.getInt("nota", 0).coerceIn(0, 11), type)
+        // Les ordres de veu ja no hi són (Jordi, 23-12-2026): s'esborra el model de veu baixat (~70 MB).
+        val model = java.io.File(app.filesDir, "model-ca")
+        if (model.exists()) Thread { model.deleteRecursively() }.start()
     }
 
     fun listen(l: () -> Unit) { listeners += l }

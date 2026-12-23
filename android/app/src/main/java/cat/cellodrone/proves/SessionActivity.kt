@@ -13,7 +13,7 @@ import android.widget.TextView
 
 /**
  * Una sessió en marxa: rajoles grans amb els acords de l'obra, «Ara sona» i, a baix, Anterior i un
- * botó «Següent» molt gros. Amb la veu: «dron, següent» i «dron, anterior».
+ * botó «Següent» molt gros. També es pot passar d'acord amb un pedal Bluetooth de passar pàgines.
  */
 class SessionActivity : DroneActivity() {
     companion object {
@@ -52,7 +52,6 @@ class SessionActivity : DroneActivity() {
     private lateinit var prompt: TextView
     private lateinit var prev: Button
     private lateinit var next: Button
-    private lateinit var talk: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,11 +101,8 @@ class SessionActivity : DroneActivity() {
         bottom.addView(prompt)
         val buttons = horizontal()
         prev = Button(this).apply { text = "‹"; textSize = 34f; setPadding(0, 0, 0, px(4)); setOnClickListener { step(-1) } }
-        talk = Button(this).apply { text = "Parla"; setOnClickListener { pushToTalk() } }
-        talkButton = talk
         next = Button(this).apply { text = "Següent  ›"; tag = Celmat.PRIMARY; textSize = 26f; setOnClickListener { step(1) } }
         buttons.addView(prev, lp(px(76), px(84)).apply { rightMargin = px(8) })
-        buttons.addView(talk, lp(px(84), px(84)).apply { rightMargin = px(8) })
         buttons.addView(next, lp(0, px(84), 1f))
         bottom.addView(buttons)
 
@@ -160,7 +156,6 @@ class SessionActivity : DroneActivity() {
         val pedal = resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
         hint.text = listOfNotNull(
             if (pedal) "Pedal ✓" else null,
-            when { !voiceEnabled -> null; continuousMode -> "«dron, següent»"; else -> "Parla: «següent»" },
         ).joinToString(" · ")
         tileButtons.forEachIndexed { i, b -> mark(b, i == pos) }
         nowName.text = if (n == 0) "—" else session.chords[pos].title()
@@ -168,15 +163,6 @@ class SessionActivity : DroneActivity() {
         nowToggle.text = if (Drone.playing) "Atura" else "Toca"
         nowToggle.isEnabled = n > 0
         prev.isEnabled = n > 1; next.isEnabled = n > 0
-        talk.visibility = if (voiceEnabled) View.VISIBLE else View.GONE
-    }
-
-    override fun onCommand(cmd: VoiceCommand) {
-        when (cmd) {
-            VoiceCommand.Next -> step(1)
-            VoiceCommand.Previous -> step(-1)
-            else -> super.onCommand(cmd)
-        }
     }
 
     override fun showPrompt(text: String) = setPrompt(prompt, text)
