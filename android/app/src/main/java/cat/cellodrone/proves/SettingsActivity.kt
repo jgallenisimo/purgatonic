@@ -7,21 +7,13 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 
-/** Ajustos: el La, les ordres de veu i la resta d'eines (taula, acompanyament, «Quant a»). */
+/** Ajustos: el La, el pedal i la resta d'eines (taula, acompanyament, «Quant a»). */
 class SettingsActivity : DroneActivity() {
     private lateinit var laButtons: List<Button>
-    private lateinit var voiceBox: CheckBox
-    private lateinit var modeRow: View
-    private lateinit var modeSpinner: Spinner
-    private lateinit var checkButton: Button
-    private lateinit var prompt: TextView
-    private var updating = false
     private lateinit var pedalInfo: TextView
     private lateinit var pedalReset: Button
 
@@ -52,33 +44,6 @@ class SettingsActivity : DroneActivity() {
         laButtons = listOf(440.0, 441.0, 442.0).map { v -> choice("${v.toInt()}") { Drone.setA4(v) } }
         so.addView(row(laButtons, 48), lp(MATCH, WRAP).apply { topMargin = px(8) })
         content.addView(so, lp(MATCH, WRAP))
-
-        content.addView(section("VEU"))
-        val veu = card()
-        voiceBox = CheckBox(this).apply {
-            text = "Ordres de veu"; textSize = 17f
-            setOnCheckedChangeListener { box, on ->
-                if (updating) return@setOnCheckedChangeListener
-                if (on) enableVoice { ok -> if (!ok) box.isChecked = false; refresh() } else { disableVoice(); refresh() }
-            }
-        }
-        veu.addView(voiceBox)
-        val mode = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
-        mode.addView(text("Manera", 15f, muted = true), lp(WRAP, WRAP).apply { rightMargin = px(10) })
-        modeSpinner = choiceSpinner(this, listOf(false, true), { if (it) "Escolta contínua: «dron, …»" else "Botó «Parla»" },
-            if (continuousMode) 1 else 0) { continuous ->
-            if (updating) return@choiceSpinner
-            if (continuous && !continuousMode) runSoundCheck { refresh() }     // abans d'activar-la, comprova el so
-            else if (!continuous && continuousMode) { prefs.edit().putBoolean("veu_continua", false).apply(); stopContinuous(); refresh() }
-        }
-        mode.addView(modeSpinner, lp(0, WRAP, 1f))
-        modeRow = mode
-        veu.addView(mode, lp(MATCH, WRAP).apply { topMargin = px(6) })
-        checkButton = Button(this).apply { text = "Comprova el so"; setOnClickListener { runSoundCheck { refresh() } } }
-        veu.addView(checkButton, lp(MATCH, px(48)).apply { topMargin = px(8) })
-        prompt = text("", 14f).apply { visibility = View.GONE; setPadding(0, px(8), 0, 0) }
-        veu.addView(prompt)
-        content.addView(veu, lp(MATCH, WRAP))
 
         content.addView(section("PEDAL"))
         val pedal = card()
@@ -113,21 +78,13 @@ class SettingsActivity : DroneActivity() {
     override fun droneChanged() { if (::laButtons.isInitialized) refresh() }
 
     private fun refresh() {
-        updating = true
         laButtons.forEachIndexed { i, b -> mark(b, Drone.a4.toInt() == 440 + i) }
-        voiceBox.isChecked = voiceEnabled
-        modeRow.visibility = if (voiceEnabled) View.VISIBLE else View.GONE
-        if (modeSpinner.selectedItemPosition != (if (continuousMode) 1 else 0)) modeSpinner.setSelection(if (continuousMode) 1 else 0)
-        checkButton.visibility = if (voiceEnabled && continuousMode) View.VISIBLE else View.GONE
         val next = prefs.getInt("pedal_seguent", -1); val prev = prefs.getInt("pedal_anterior", -1)
         pedalInfo.text = if (next < 0 && prev < 0) "Ara: tecles habituals (fletxes, pàgina avall/amunt, espai…)"
             else "Ara: Següent = ${keyName(next)} · Anterior = ${keyName(prev)}"
         pedalReset.visibility = if (next < 0 && prev < 0) View.GONE else View.VISIBLE
-        // el Spinner avisa de la selecció més tard, en el pas de disposició: deixem passar aquest avís
-        ui.post { updating = false }
     }
 
-    override fun showPrompt(text: String) = setPrompt(prompt, text)
 
     private fun keyName(k: Int) = if (k < 0) "—" else KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_").lowercase().replace('_', ' ')
 

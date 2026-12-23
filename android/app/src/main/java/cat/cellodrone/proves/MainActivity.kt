@@ -15,7 +15,7 @@ import android.widget.TextView
 
 /**
  * Pantalla Tocar: l'acord en gran, 12 botons de nota, nota sola/buit, els acords habituals (i «Més…» per a la
- * resta del catàleg), estret/ample, TEMPERADA/NATURAL, volum i, a baix, «Parla» i «Toca/Atura».
+ * resta del catàleg), estret/ample, TEMPERADA/NATURAL, volum i, a baix, «Toca/Atura».
  * Tocar una nota o un tipus el fa sonar de seguida.
  */
 class MainActivity : DroneActivity() {
@@ -33,7 +33,6 @@ class MainActivity : DroneActivity() {
     private lateinit var widthButtons: List<Button>
     private lateinit var volumeBar: SeekBar
     private lateinit var prompt: TextView
-    private lateinit var talk: Button
     private lateinit var play: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,7 +101,7 @@ class MainActivity : DroneActivity() {
             max = 100; progress = (Drone.volume * 100).toInt()
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    if (fromUser) { Drone.setVolume(p / 100.0); warnIfLouderThanChecked() }
+                    if (fromUser) Drone.setVolume(p / 100.0)
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {}
@@ -111,15 +110,12 @@ class MainActivity : DroneActivity() {
         vol.addView(volumeBar, lp(0, WRAP, 1f))
         content.addView(vol, lp(MATCH, WRAP).apply { topMargin = px(16) })
 
-        // Franja fixa de baix: missatges, «Parla» i «Toca/Atura».
+        // Franja fixa de baix: «Toca/Atura».
         val bottom = vertical().apply { setPadding(pad, px(10), pad, pad); Celmat.bottomPanel(this) }
         prompt = promptView()
         bottom.addView(prompt)
-        talk = Button(this).apply { text = "Parla"; setOnClickListener { pushToTalk() } }
-        talkButton = talk
         play = Button(this).apply { tag = Celmat.PRIMARY; textSize = 18f; setOnClickListener { Drone.toggle() } }
         val buttons = horizontal()
-        buttons.addView(talk, lp(0, px(60), 1f).apply { rightMargin = px(8) })
         buttons.addView(play, lp(0, px(60), 2f))
         bottom.addView(buttons)
 
@@ -158,7 +154,6 @@ class MainActivity : DroneActivity() {
         moreButton.text = if (common < 0) c.type.code else "Més…"
         if (volumeBar.progress != (Drone.volume * 100).toInt()) volumeBar.progress = (Drone.volume * 100).toInt()
         play.text = if (Drone.playing) "Atura" else "Toca"
-        talk.visibility = if (voiceEnabled) View.VISIBLE else View.GONE
     }
 
     override fun showPrompt(text: String) = setPrompt(prompt, text)

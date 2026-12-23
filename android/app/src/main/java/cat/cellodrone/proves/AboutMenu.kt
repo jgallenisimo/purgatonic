@@ -13,7 +13,7 @@ object AboutMenu {
 
     private const val ABOUT = """Eina gratuïta per afinar amb un drone d'acords, tocar acompanyaments programats i fer servir de metrònom. Sense anuncis i sense comptes.
 
-Privacitat: l'app no recull ni envia cap dada teva. Només es connecta a internet una vegada, si actives les ordres de veu, per baixar el model de veu en català; el reconeixement funciona dins el mòbil i l'àudio no en surt mai. Els acompanyaments i les sessions es guarden només en aquest dispositiu i només en surten si tu els comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
+Privacitat: l'app no recull ni envia cap dada teva, no fa servir el micròfon i no es connecta a internet. Els acompanyaments i les sessions es guarden només en aquest dispositiu i només en surten si tu els comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
 
 Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:
 

@@ -16,17 +16,17 @@ fun showChordTable(a: Activity) {
             r.addView(TextView(a).apply {
                 text = c; textSize = 13f; setPadding(0, pad / 2, pad * 2, pad / 2)
                 if (bold) typeface = Typeface.DEFAULT_BOLD
-                if (i == 2) maxWidth = (170 * a.resources.displayMetrics.density).toInt()
+                if (i == 1) maxWidth = (170 * a.resources.displayMetrics.density).toInt()
             })
         }
         table.addView(r)
     }
-    row("Acord", "Com dir-ho", "NATURAL: desviació en cents", bold = true)
-    Chords.TYPES.forEach { row(if (it.code == "nota") "nota sola" else "do ${it.code}", if (it.code == "nota") "dron, do\n(o «do nota sola»)" else it.example, Chords.deviationsOverDo(it)) }
+    row("Acord", "NATURAL: desviació en cents", bold = true)
+    Chords.TYPES.forEach { row(if (it.code == "nota") "nota sola" else "do ${it.code}", Chords.deviationsOverDo(it)) }
     val note = TextView(a).apply {
         setPadding(pad * 2, pad, pad * 2, pad); textSize = 12f
-        text = "Exemples amb do com a fonamental: per a qualsevol altra nota, canvia «do» pel nom de la nota " +
-            "(«dron, si bemoll menor setena»). Desviacions de la nota més aguda a la més greu; la fonamental " +
+        text = "Exemples amb do com a fonamental: per a qualsevol altra nota, les desviacions són les mateixes. " +
+            "Desviacions de la nota més aguda a la més greu; la fonamental " +
             "no es desvia mai i en afinació TEMPERADA cap nota es desvia."
     }
     val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; addView(note); addView(table) }

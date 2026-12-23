@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Només per baixar una vegada el model de veu, si l'usuari activa les ordres de veu -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sense permisos: ni micròfon ni internet (les ordres de veu es van treure a la 2.7). -->
 
     <application
         android:label="Purgatònic"
