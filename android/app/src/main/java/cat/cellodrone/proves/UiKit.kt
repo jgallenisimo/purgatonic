@@ -14,22 +14,23 @@ import android.widget.Spinner
  * tapava el primer requadre. Ara la barra forma part de la pantalla i només cal apartar-se de la barra
  * d'estat i de la de navegació, que el sistema diu exactament.
  */
-fun Activity.setScreen(body: View, up: Boolean = false) {
+fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null) {
     val bar = android.widget.Toolbar(this).apply {
         setBackgroundColor(getColor(R.color.celmat_card))
         setTitleTextColor(Celmat.ink(this@setScreen))
         setSubtitleTextColor(Celmat.muted(this@setScreen))
-        elevation = 2 * resources.displayMetrics.density
     }
     val root = android.widget.LinearLayout(this).apply {
         orientation = android.widget.LinearLayout.VERTICAL
         setBackgroundColor(getColor(R.color.celmat_card))   // darrere la barra d'estat, del color de la barra
     }
     root.addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2))
+    if (mode != null) root.addView(Modes.tabs(this, mode), android.widget.LinearLayout.LayoutParams(-1, -2))
     body.setBackgroundColor(getColor(R.color.celmat_window))
     root.addView(body, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
     applySystemBarPadding(root)
     setContentView(root)
+    if (mode != null) title = applicationInfo.loadLabel(packageManager)   // «Purgatònic» a les tres pestanyes
     setActionBar(bar)
     if (up) actionBar?.setDisplayHomeAsUpEnabled(true)
     bar.overflowIcon?.setTint(Celmat.ink(this))

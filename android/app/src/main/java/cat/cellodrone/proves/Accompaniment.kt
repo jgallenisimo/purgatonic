@@ -82,7 +82,7 @@ object AccompanimentFile {
 
     fun fileName(a: Accompaniment): String {
         val base = a.name.trim().replace(Regex("[^\\p{L}\\p{N} ._-]"), "").replace(' ', '_').take(60)
-        return "${base.ifBlank { "acompanyament" }}.json"
+        return "${base.ifBlank { "sequencia" }}.json"
     }
 
     /** «Nom», o «Nom (2)», «Nom (3)»… si ja n'hi ha un amb aquest nom. */

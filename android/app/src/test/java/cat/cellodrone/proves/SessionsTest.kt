@@ -56,3 +56,14 @@ class LoudnessTest {
         for (i in 240 until q.size) org.junit.Assert.assertEquals(quiet[i - 240], q[i], 1e-12)
     }
 }
+
+class SessionFileTest {
+    @org.junit.Test fun shareRoundTripAndFormatsDoNotMix() {
+        val s = Session("Minuet", mutableListOf(Chord(7, Chords.byCode("M")), Chord(7, Chords.byCode("buit"))))
+        val text = SessionFile.encode(s)
+        org.junit.Assert.assertEquals(s, SessionFile.decode(text))
+        org.junit.Assert.assertNull(AccompanimentFile.decode(text))           // no s'obre com a Programat
+        org.junit.Assert.assertNull(SessionFile.decode(AccompanimentFile.encode(Accompaniment(name = "x"))))
+        org.junit.Assert.assertEquals("Minuet.json", SessionFile.fileName(s))
+    }
+}

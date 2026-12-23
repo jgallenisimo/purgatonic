@@ -10,7 +10,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
 
-/** Diàlegs de les sessions: triar un acord, posar nom, editar una sessió. */
+/** Diàlegs del mode Voluntari (les seqüències es diuen «sessions» al codi): triar un acord, posar nom, editar una sessió. */
 
 fun sessionStore(a: Activity) = SessionStore(File(a.filesDir, "sessions.json"))
 
@@ -36,7 +36,7 @@ fun askName(a: Activity, title: String, initial: String, onName: (String) -> Uni
     val box = LinearLayout(a).apply { setPadding(a.px(20), a.px(8), a.px(20), 0); addView(edit, LinearLayout.LayoutParams(-1, -2)) }
     Celmat.style(box)
     AlertDialog.Builder(a).setTitle(title).setView(box)
-        .setPositiveButton("D'acord") { _, _ -> onName(edit.text.toString().trim().ifEmpty { "Sessió sense nom" }) }
+        .setPositiveButton("D'acord") { _, _ -> onName(edit.text.toString().trim().ifEmpty { "Seqüència sense nom" }) }
         .setNegativeButton("Cancel·la", null)
         .show()
 }
@@ -48,7 +48,7 @@ fun askName(a: Activity, title: String, initial: String, onName: (String) -> Uni
 fun editSession(a: Activity, session: Session, onDone: (Session?) -> Unit) {
     val work = session.copy(chords = session.chords.toMutableList())
     val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.px(20), a.px(8), a.px(20), a.px(8)) }
-    val name = EditText(a).apply { setText(work.name); hint = "Nom de la sessió"; setSingleLine() }
+    val name = EditText(a).apply { setText(work.name); hint = "Nom de la seqüència"; setSingleLine() }
     box.addView(name, LinearLayout.LayoutParams(-1, -2))
     val rows = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     box.addView(rows)
@@ -82,16 +82,45 @@ fun editSession(a: Activity, session: Session, onDone: (Session?) -> Unit) {
     }
     fill()
     Celmat.style(box)
-    AlertDialog.Builder(a).setTitle("Edita la sessió").setView(ScrollView(a).apply { addView(box) })
+    AlertDialog.Builder(a).setTitle("Edita la seqüència").setView(ScrollView(a).apply { addView(box) })
         .setPositiveButton("Desa") { _, _ ->
-            work.name = name.text.toString().trim().ifEmpty { "Sessió sense nom" }
+            work.name = name.text.toString().trim().ifEmpty { "Seqüència sense nom" }
             onDone(work)
         }
         .setNeutralButton("Esborra") { _, _ ->
-            AlertDialog.Builder(a).setMessage("Vols esborrar la sessió «${session.name}»?")
+            AlertDialog.Builder(a).setMessage("Vols esborrar «${session.name}»?")
                 .setPositiveButton("Esborra") { _, _ -> onDone(null) }
                 .setNegativeButton("Cancel·la", null).show()
         }
         .setNegativeButton("Cancel·la", null)
         .show()
+}
+
+/** Envia la seqüència com a fitxer .json pel menú de compartir d'Android. */
+fun shareSession(a: Activity, s: Session) {
+    val uri = ShareProvider.publish(a, SessionFile.fileName(s), SessionFile.encode(s))
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "Seqüència (Voluntari): ${s.name}")
+        putExtra(android.content.Intent.EXTRA_TEXT, "Seqüència «${s.name}» per al mode Voluntari de Purgatònic. Obre el fitxer amb l'app.")
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    a.startActivity(android.content.Intent.createChooser(send, "Comparteix «${s.name}»"))
+}
+
+/**
+ * Si el text és una seqüència del mode Voluntari, la desa (a dalt de tot, amb un nom que no es repeteixi)
+ * i l'obre. Retorna false si no ho és.
+ */
+fun importSession(a: Activity, text: String): Boolean {
+    val s = SessionFile.decode(text) ?: return false
+    val store = sessionStore(a)
+    val list = store.load()
+    s.name = AccompanimentFile.uniqueName(s.name.ifBlank { "Importada" }, list.map { it.name })
+    list.add(0, s)
+    store.save(list)
+    android.widget.Toast.makeText(a, "Importada i desada: ${s.name}", android.widget.Toast.LENGTH_LONG).show()
+    a.startActivity(android.content.Intent(a, SessionActivity::class.java).putExtra("sessio", 0))
+    return true
 }

@@ -34,3 +34,21 @@ class SessionStore(private val file: File) {
         tmp.renameTo(file)
     }
 }
+
+/** Fitxer per compartir una seqüència del mode Voluntari (JSON amb una marca de format). */
+object SessionFile {
+    private const val FORMAT = "purgatonic-voluntari"
+
+    fun encode(s: Session): String = s.toJson().put("format", FORMAT).put("versio", 1).toString(1)
+
+    /** null si el text no és una seqüència del mode Voluntari. */
+    fun decode(text: String): Session? = runCatching {
+        val j = JSONObject(text)
+        if (j.optString("format") != FORMAT || !j.has("acords")) null else Session.fromJson(j)
+    }.getOrNull()
+
+    fun fileName(s: Session): String {
+        val base = s.name.trim().replace(Regex("[^\\p{L}\\p{N} ._-]"), "").replace(' ', '_').take(60)
+        return "${base.ifBlank { "sequencia" }}.json"
+    }
+}

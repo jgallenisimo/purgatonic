@@ -56,7 +56,7 @@ class AccompanimentActivity : Activity() {
         store = AccompanimentStore(File(filesDir, "acompanyaments.json"))
         saved = store.load()
         acc = saved.firstOrNull()?.copyDeep() ?: example()
-        setScreen(buildUi())
+        setScreen(buildUi(), mode = Modes.AUTO)
         Celmat.style(findViewById(android.R.id.content))
         AboutMenu.showVersionInTitle(this)
         if (savedInstanceState == null) handleIncoming(intent)
@@ -244,7 +244,7 @@ class AccompanimentActivity : Activity() {
     private fun showCurrentName() {
         val isSaved = saved.any { it.name == acc.name }
         currentName.text = when {
-            acc.name.isBlank() -> "Acompanyament nou (sense desar)"
+            acc.name.isBlank() -> "Seqüència nova (sense desar)"
             isSaved -> acc.name
             else -> "${acc.name} (sense desar)"
         }
@@ -252,7 +252,7 @@ class AccompanimentActivity : Activity() {
 
     /** Llista dels acompanyaments desats, per obrir-ne un, i opció d'importar-ne un fitxer. */
     private fun openDialog() {
-        val b = AlertDialog.Builder(this).setTitle("Obre un acompanyament")
+        val b = AlertDialog.Builder(this).setTitle("Obre una seqüència")
         if (saved.isEmpty()) b.setMessage("Encara no n'hi ha cap de desat.")
         else b.setItems(saved.map { "${it.name}  ·  ${it.meter.label}, ${it.steps.size} acords, ${it.tempo}" }.toTypedArray()) { _, i ->
             acc = saved[i].copyDeep(); fillEditor()
@@ -272,8 +272,8 @@ class AccompanimentActivity : Activity() {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/json"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Acompanyament: ${acc.name}")
-            putExtra(Intent.EXTRA_TEXT, "Acompanyament «${acc.name}» per a Purgatònic. Obre el fitxer amb l'app.")
+            putExtra(Intent.EXTRA_SUBJECT, "Seqüència programada: ${acc.name}")
+            putExtra(Intent.EXTRA_TEXT, "Seqüència programada «${acc.name}» per a Purgatònic. Obre el fitxer amb l'app.")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(send, "Comparteix «${acc.name}»"))
@@ -298,16 +298,21 @@ class AccompanimentActivity : Activity() {
             Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM)
             else -> null
         }
-        if (uri != null) importFrom(uri)
+        if (uri != null) importFrom(uri, external = true)
         setIntent(Intent(this, AccompanimentActivity::class.java))     // no el tornis a importar
     }
 
-    private fun importFrom(uri: Uri) {
-        val imported = runCatching {
-            contentResolver.openInputStream(uri)!!.use { AccompanimentFile.decode(it.readBytes().decodeToString()) }
-        }.getOrNull()
+    /** Obre un fitxer compartit: una seqüència programada es queda aquí; una del mode Voluntari va a Voluntari. */
+    private fun importFrom(uri: Uri, external: Boolean = false) {
+        val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+        if (text != null && importSession(this, text)) {
+            if (playing) stop()
+            if (external) finish()
+            return
+        }
+        val imported = text?.let { AccompanimentFile.decode(it) }
         if (imported == null) {
-            Toast.makeText(this, "Aquest fitxer no és un acompanyament de Purgatònic", Toast.LENGTH_LONG).show(); return
+            Toast.makeText(this, "Aquest fitxer no és una seqüència de Purgatònic", Toast.LENGTH_LONG).show(); return
         }
         if (playing) stop()
         imported.name = AccompanimentFile.uniqueName(imported.name.ifBlank { "Importat" }, saved.map { it.name })
@@ -331,7 +336,7 @@ class AccompanimentActivity : Activity() {
 
     private fun deleteCurrent() {
         val i = saved.indexOfFirst { it.name == acc.name }
-        if (i < 0) { Toast.makeText(this, "Aquest acompanyament no està desat", Toast.LENGTH_SHORT).show(); return }
+        if (i < 0) { Toast.makeText(this, "Aquesta seqüència no està desada", Toast.LENGTH_SHORT).show(); return }
         AlertDialog.Builder(this)
             .setMessage("Vols esborrar «${acc.name}»?")
             .setPositiveButton("Esborra") { _, _ ->
@@ -407,9 +412,10 @@ class AccompanimentActivity : Activity() {
 
     companion object { private const val REQUEST_IMPORT = 7 }
 
-    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { AboutMenu.create(menu); return true }
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { Modes.addSettings(menu); AboutMenu.create(menu); return true }
 
-    override fun onOptionsItemSelected(item: android.view.MenuItem) = AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
+    override fun onOptionsItemSelected(item: android.view.MenuItem) =
+        Modes.handleSettings(this, item) || AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
 
     override fun onPause() {
         if (playing) stop()

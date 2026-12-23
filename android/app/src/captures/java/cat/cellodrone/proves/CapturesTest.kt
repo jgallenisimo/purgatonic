@@ -47,6 +47,7 @@ class CapturesTest {
             Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
         shoot(s, "sessio$suffix")
         shoot(Robolectric.buildActivity(SettingsActivity::class.java).setup().get(), "ajustos$suffix")
+        shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix")
     }
 
     @Test fun clar() = all("-clar")

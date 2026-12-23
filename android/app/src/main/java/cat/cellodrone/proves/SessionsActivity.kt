@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Llista de sessions: cada una és una sèrie curta d'acords per a una obra. */
+/** Mode Voluntari: la llista de seqüències (una sèrie curta d'acords per a una obra). */
 class SessionsActivity : Activity() {
     private lateinit var listBox: LinearLayout
     private val dp get() = resources.displayMetrics.density
@@ -24,13 +24,14 @@ class SessionsActivity : Activity() {
         content.addView(listBox)
         val bottom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(10), px(16), px(16)); Celmat.bottomPanel(this) }
         bottom.addView(Button(this).apply {
-            text = "+  Sessió nova"; tag = Celmat.PRIMARY; textSize = 18f
+            text = "+  Seqüència nova"; tag = Celmat.PRIMARY; textSize = 18f
             setOnClickListener { newSession() }
         }, LinearLayout.LayoutParams(-1, px(60)))
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         screen.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottom)
-        setScreen(screen, up = true)
+        setScreen(screen, mode = Modes.MANUAL)
+        AboutMenu.showVersionInTitle(this)
         Celmat.style(findViewById(android.R.id.content))
     }
 
@@ -43,8 +44,8 @@ class SessionsActivity : Activity() {
         listBox.removeAllViews()
         val list = sessionStore(this).load()
         if (list.isEmpty()) listBox.addView(TextView(this).apply {
-            text = "Encara no tens cap sessió.\n\nUna sessió és una sèrie curta d'acords per a una obra (per exemple, 4 o 5 acords en sol major) " +
-                "per passar d'un a l'altre amb un botó gros o amb un pedal de passar pàgines.\n\nCrea'n una amb «+ Sessió nova»."
+            text = "Encara no tens cap seqüència.\n\nUna seqüència és una sèrie curta d'acords per a una obra (per exemple, 4 o 5 acords en sol major). " +
+                "Passes d'un a l'altre quan vols, amb un botó gros o amb un pedal de passar pàgines.\n\nCrea'n una amb «+ Seqüència nova»."
             tag = Celmat.MUTED; textSize = 16f; setPadding(px(4), px(8), px(4), 0)
         })
         list.forEachIndexed { i, s ->
@@ -70,7 +71,7 @@ class SessionsActivity : Activity() {
         startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", 0))
     }
 
-    private fun newSession() = askName(this, "Sessió nova", "") { name ->
+    private fun newSession() = askName(this, "Seqüència nova", "") { name ->
         val store = sessionStore(this)
         val list = store.load()
         list.add(0, Session(name))
@@ -78,10 +79,29 @@ class SessionsActivity : Activity() {
         startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", 0).putExtra("edita", true))
     }
 
-    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { AboutMenu.create(menu); return true }
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        Modes.addSettings(menu)
+        menu.add(android.view.Menu.NONE, 30, 0, "Importa un fitxer")
+        AboutMenu.create(menu); return true
+    }
+
+    @Deprecated("API d'Activity sense AndroidX")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 30 || resultCode != RESULT_OK) return
+        val text = data?.data?.let { u -> runCatching { contentResolver.openInputStream(u)!!.use { it.readBytes().decodeToString() } }.getOrNull() }
+        if (text == null || !importSession(this, text))
+            android.widget.Toast.makeText(this, "Aquest fitxer no és una seqüència del mode Voluntari", android.widget.Toast.LENGTH_LONG).show()
+    }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
+        if (Modes.handleSettings(this, item)) return true
+        if (item.itemId == 30) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }, 30)
+            return true
+        }
         return AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
     }
 }

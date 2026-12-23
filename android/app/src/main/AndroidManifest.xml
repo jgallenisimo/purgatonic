@@ -20,11 +20,11 @@
         </activity>
         <activity
             android:name=".SessionsActivity"
-            android:label="Sessions"
+            android:label="Voluntari"
             android:screenOrientation="portrait" />
         <activity
             android:name=".SessionActivity"
-            android:label="Sessió"
+            android:label="Voluntari"
             android:configChanges="keyboard|keyboardHidden|navigation"
             android:screenOrientation="portrait" />
         <activity
@@ -33,7 +33,7 @@
             android:screenOrientation="portrait" />
         <activity
             android:name=".AccompanimentActivity"
-            android:label="Acompanyament i metrònom"
+            android:label="Programat"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait">
