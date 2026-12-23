@@ -11,8 +11,8 @@ android {
         applicationId = "cat.cellodrone.proves"
         minSdk = 29
         targetSdk = 35
-        versionCode = 27
-        versionName = "2.7"
+        versionCode = 28
+        versionName = "2.8"
     }
 
     buildTypes {
@@ -44,5 +44,9 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     System.getenv("CELLODRONE_REFERENCE")?.let { systemProperty("cellodrone.reference", it) }
+    if (project.hasProperty("captures")) {
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        maxHeapSize = "2g"
+    }
     testLogging { showStandardStreams = true }
 }

@@ -56,7 +56,7 @@ class AccompanimentActivity : Activity() {
         store = AccompanimentStore(File(filesDir, "acompanyaments.json"))
         saved = store.load()
         acc = saved.firstOrNull()?.copyDeep() ?: example()
-        setContentView(buildUi())
+        setScreen(buildUi())
         Celmat.style(findViewById(android.R.id.content))
         AboutMenu.showVersionInTitle(this)
         if (savedInstanceState == null) handleIncoming(intent)
@@ -119,7 +119,6 @@ class AccompanimentActivity : Activity() {
         screen.addView(ScrollView(this).apply { addView(top) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         screen.addView(bottom)
-        applySystemBarPadding(screen)
         return screen
     }
 

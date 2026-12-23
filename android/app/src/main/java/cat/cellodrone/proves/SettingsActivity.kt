@@ -19,9 +19,8 @@ class SettingsActivity : DroneActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        actionBar?.setDisplayHomeAsUpEnabled(true)
         title = "Ajustos"
-        setContentView(buildUi())
+        setScreen(buildUi(), up = true)
         Celmat.style(findViewById(android.R.id.content))
         refresh()
     }
@@ -71,7 +70,6 @@ class SettingsActivity : DroneActivity() {
         content.addView(mes, lp(MATCH, WRAP))
 
         val screen = ScrollView(this).apply { addView(content) }
-        applySystemBarPadding(screen)
         return screen
     }
 

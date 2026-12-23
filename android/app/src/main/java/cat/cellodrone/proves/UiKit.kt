@@ -1,5 +1,6 @@
 package cat.cellodrone.proves
 
+import android.app.Activity
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -8,39 +9,45 @@ import android.widget.ArrayAdapter
 import android.widget.Spinner
 
 /**
- * Android 15+ dibuixa l'app de vora a vora. El marge de dalt es mesura sobre la pantalla real:
- * el que calgui perquè el contingut comenci just sota la barra de títol (o la barra d'estat), ni més
- * ni menys. Abans s'hi sumava l'alçada de la barra a ull i, en alguns mòbils, quedava una franja buida
- * sota l'encapçalament on el contingut desapareixia en fer scroll.
+ * Pantalla amb la barra de títol pròpia (Toolbar) a dalt de tot. Abans era la barra del sistema i, a
+ * Android 15+ (vora a vora), el marge que calia deixar-li s'havia d'endevinar: o sobrava una franja o
+ * tapava el primer requadre. Ara la barra forma part de la pantalla i només cal apartar-se de la barra
+ * d'estat i de la de navegació, que el sistema diu exactament.
  */
-fun applySystemBarPadding(view: View) {
-    var insetTop = 0
-    fun fixTop() {
-        val activity = view.context as? android.app.Activity
-        val bar = activity?.window?.decorView?.findViewById<View>(
-            view.resources.getIdentifier("action_bar_container", "id", "android"))
-        val mine = IntArray(2).also { view.getLocationInWindow(it) }[1]
-        val limit = if (bar != null && bar.isShown && bar.height > 0)
-            IntArray(2).also { bar.getLocationInWindow(it) }[1] + bar.height
-        else insetTop
-        val top = maxOf(0, limit - mine)
-        if (top != view.paddingTop) view.setPadding(view.paddingLeft, top, view.paddingRight, view.paddingBottom)
+fun Activity.setScreen(body: View, up: Boolean = false) {
+    val bar = android.widget.Toolbar(this).apply {
+        setBackgroundColor(getColor(R.color.celmat_card))
+        setTitleTextColor(Celmat.ink(this@setScreen))
+        setSubtitleTextColor(Celmat.muted(this@setScreen))
+        elevation = 2 * resources.displayMetrics.density
     }
+    val root = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.VERTICAL
+        setBackgroundColor(getColor(R.color.celmat_card))   // darrere la barra d'estat, del color de la barra
+    }
+    root.addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2))
+    body.setBackgroundColor(getColor(R.color.celmat_window))
+    root.addView(body, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+    applySystemBarPadding(root)
+    setContentView(root)
+    setActionBar(bar)
+    if (up) actionBar?.setDisplayHomeAsUpEnabled(true)
+    bar.overflowIcon?.setTint(Celmat.ink(this))
+    bar.navigationIcon?.setTint(Celmat.ink(this))
+}
+
+/** Aparta la vista de les barres del sistema (només cal a Android 15+, que dibuixa de vora a vora). */
+fun applySystemBarPadding(view: View) {
     view.setOnApplyWindowInsetsListener { v, insets ->
-        val (l, t, r, b) = if (android.os.Build.VERSION.SDK_INT >= 30) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
             val i = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-            listOf(i.left, i.top, i.right, i.bottom)
+            v.setPadding(i.left, if (android.os.Build.VERSION.SDK_INT >= 35) i.top else 0, i.right, i.bottom)
         } else {
             @Suppress("DEPRECATION")
-            listOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
         }
-        insetTop = t
-        v.setPadding(l, v.paddingTop, r, b)
-        v.post { fixTop() }
         insets
     }
-    // La posició real només se sap després de dibuixar; es torna a comprovar si canvia la disposició.
-    view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fixTop() }
 }
 
 /** Desplegable amb una llista d'opcions. onPick també es crida amb la selecció inicial. */
@@ -70,6 +77,6 @@ fun setTreeEnabled(group: ViewGroup, enabled: Boolean) {
 /** Etiqueta d'un tipus d'acord als desplegables. */
 fun chordTypeLabel(t: ChordType) = when (t.code) {
     "nota" -> "nota sola"
-    "buit" -> "buit (sense tercera)"
+    "buit" -> "quinta buida"
     else -> "${t.spoken} · ${t.code}"
 }

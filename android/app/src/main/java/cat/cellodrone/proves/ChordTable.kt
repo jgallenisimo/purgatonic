@@ -22,7 +22,7 @@ fun showChordTable(a: Activity) {
         table.addView(r)
     }
     row("Acord", "NATURAL: desviació en cents", bold = true)
-    Chords.TYPES.forEach { row(if (it.code == "nota") "nota sola" else "do ${it.code}", Chords.deviationsOverDo(it)) }
+    Chords.TYPES.forEach { row(when (it.code) { "nota" -> "nota sola"; "buit" -> "do quinta buida"; else -> "do ${it.code}" }, Chords.deviationsOverDo(it)) }
     val note = TextView(a).apply {
         setPadding(pad * 2, pad, pad * 2, pad); textSize = 12f
         text = "Exemples amb do com a fonamental: per a qualsevol altra nota, les desviacions són les mateixes. " +
