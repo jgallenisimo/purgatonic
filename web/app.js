@@ -1,5 +1,5 @@
 'use strict';
-const VERSIO = '0.6';
+const VERSIO = '0.7';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +11,7 @@ const HABITUALS = [['M', 'major'], ['m', 'menor'], ['7', 'setena']];
 const esHabitual = (codi) => [...SOLS, ...HABITUALS].some(([c]) => c === codi);
 
 /** posicio: la del lliscador de volum. altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
-const ajustos = { nota: 0, tipus: 'M', natural: false, la: 440, amplitud: 'ampli', posicio: 0.8, altre: 'dis' };
+const ajustos = { nota: 0, tipus: 'M', natural: true, la: 442, amplitud: 'ampli', posicio: 0.8, altre: 'dis' };
 const valids = {
   nota: (v) => Number.isInteger(v) && v >= 0 && v < 12,
   tipus: (v) => cataleg.tipus.includes(v),
