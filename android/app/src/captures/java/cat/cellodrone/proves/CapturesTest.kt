@@ -20,11 +20,11 @@ import java.io.File
 class CapturesTest {
     private val out = File(System.getProperty("user.dir"), "build/captures").apply { mkdirs() }
 
-    private fun shoot(a: Activity, name: String) {
+    private fun shoot(a: Activity, name: String, h: Int = 2673) {
         val root: View = a.window.decorView
-        root.measure(View.MeasureSpec.makeMeasureSpec(1233, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2673, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1233, 2673)
-        val bmp = Bitmap.createBitmap(1233, 2673, Bitmap.Config.ARGB_8888)
+        root.measure(View.MeasureSpec.makeMeasureSpec(1233, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1233, h)
+        val bmp = Bitmap.createBitmap(1233, h, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -47,11 +47,14 @@ class CapturesTest {
             Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
         shoot(s, "sessio$suffix")
         shoot(Robolectric.buildActivity(SettingsActivity::class.java).setup().get(), "ajustos$suffix")
-        shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix")
+        shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix", 5200)
     }
 
     @Test fun clar() = all("-clar")
 
     @Config(qualifiers = "+night")
     @Test fun fosc() = all("-fosc")
+
+    /** Lletra del sistema més gran (130 %), per veure si algun text es parteix. */
+    @Test fun lletraGran() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); all("-gran") }
 }

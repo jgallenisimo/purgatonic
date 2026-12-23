@@ -81,6 +81,11 @@ class SessionActivity : DroneActivity() {
         // Afinació i La sense sortir de la seqüència (els mateixos que a la resta de l'app)
         tuningButtons = listOf(false, true).map { n -> choice(if (n) "NATURAL" else "TEMPERADA") { Drone.setTuning(n) } }
         laButtons = listOf(440.0, 441.0, 442.0).map { v -> choice("${v.toInt()}") { Drone.setA4(v) } }
+        // Amb la lletra del sistema gran, el text s'encongeix per cabre en una línia (no es parteix «TEMPERADA»).
+        (tuningButtons + laButtons).forEach {
+            it.maxLines = 1
+            it.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         val tune = horizontal()
         tune.addView(row(tuningButtons, 42), lp(0, WRAP, 1.25f).apply { rightMargin = px(10) })
         tune.addView(row(laButtons, 42, 4), lp(0, WRAP, 1f))

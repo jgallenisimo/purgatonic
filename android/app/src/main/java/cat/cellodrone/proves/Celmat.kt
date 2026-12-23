@@ -70,6 +70,9 @@ object Celmat {
             arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
             intArrayOf(muted(c), if (primary) c.getColor(R.color.celmat_on_accent) else ink(c))))
         b.minHeight = dp(c, 48f)
+        // Sense amplada mínima i amb poc marge als costats: «Comparteix» o «3 temps» no es parteixen en línies.
+        b.minWidth = 0; b.minimumWidth = 0
+        b.setPadding(dp(c, 6f), b.paddingTop, dp(c, 6f), b.paddingBottom)
     }
 
     /** Aplica lletra, colors i botons a tota la jerarquia. */

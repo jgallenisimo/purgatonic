@@ -135,12 +135,13 @@ class AccompanimentActivity : Activity() {
         showCurrentName()
         fun fileButton(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
         fun weight() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        // Tres botons a dalt i dos a baix, perquè «Comparteix» hi càpiga sencer.
         val fileRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fileRow1.addView(fileButton("Obre (${saved.size})") { openDialog() }, weight())
         fileRow1.addView(fileButton("Nou") { acc = fresh(); fillEditor() }, weight())
+        fileRow1.addView(fileButton("Desa") { saveCurrent() }, weight())
         editor.addView(fileRow1)
         val fileRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fileRow2.addView(fileButton("Desa") { saveCurrent() }, weight())
         fileRow2.addView(fileButton("Comparteix") { shareCurrent() }, weight())
         fileRow2.addView(fileButton("Esborra") { deleteCurrent() }, weight())
         editor.addView(fileRow2)
@@ -223,15 +224,17 @@ class AccompanimentActivity : Activity() {
             row.addView(line1)
 
             val line2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val beatsText = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER }
+            val beatsText = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; maxLines = 1 }
             fun showBeats() { val n = acc.steps[i].beats; beatsText.text = if (n == 1) "1 temps" else "$n temps" }
             showBeats()
+            val small = { LinearLayout.LayoutParams((52 * dp).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT) }
             line2.addView(Button(this).apply { text = "−"; setOnClickListener {
-                acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats - 1).coerceAtLeast(1)); showBeats() } })
+                acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats - 1).coerceAtLeast(1)); showBeats() } }, small())
             line2.addView(beatsText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             line2.addView(Button(this).apply { text = "+"; setOnClickListener {
-                acc.steps[i] = acc.steps[i].copy(beats = acc.steps[i].beats + 1); showBeats() } })
-            line2.addView(Button(this).apply { text = "Treu"; setOnClickListener { acc.steps.removeAt(i); renderSteps() } })
+                acc.steps[i] = acc.steps[i].copy(beats = acc.steps[i].beats + 1); showBeats() } }, small())
+            line2.addView(Button(this).apply { text = "Treu"; maxLines = 1; setOnClickListener { acc.steps.removeAt(i); renderSteps() } },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = (8 * dp).toInt() })
             row.addView(line2)
             stepsBox.addView(row)
             stepRows += row
