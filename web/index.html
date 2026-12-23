@@ -14,39 +14,152 @@
 </head>
 <body>
 <header>
-  <div><h1>Purgatònic</h1><p id="versio"></p></div>
+ <div class="barra">
+  <button id="torna" class="pla" data-nomes="sequencia" aria-label="Torna a la llista">←</button>
+  <div class="titol" data-nomes="sequencia"><h1 id="nom-sequencia"></h1><p>Manual</p></div>
+  <div class="titol" data-nomes="lliure manual programat"><h1>Purgatònic</h1><p id="versio"></p></div>
   <nav>
-    <button id="obre-ajustos" class="pla">Ajustos</button>
+    <button id="obre-ajustos" class="pla" data-nomes="lliure manual programat">Ajustos</button>
+    <button id="edita" class="pla" data-nomes="sequencia">Edita</button>
     <button id="obre-menu" class="pla" aria-label="Més opcions" aria-expanded="false" aria-controls="menu">⋮</button>
     <div id="menu" hidden>
+      <button id="importa-manual" data-nomes="manual">Importa un fitxer</button>
+      <button id="comparteix-manual" data-nomes="sequencia">Comparteix</button>
       <a href="https://forms.gle/HzsAWKgmMQtbmBd98" target="_blank" rel="noopener">Feedback pel desenvolupador</a>
       <button id="obre-quant">Quant a l'app</button>
     </div>
   </nav>
+ </div>
+ <nav id="modes" aria-label="Modes" data-nomes="lliure manual programat"></nav>
+ <p id="definicio" data-nomes="lliure manual programat"></p>
 </header>
 
-<main>
-  <section class="targeta" aria-live="polite">
-    <p class="estat"><span id="punt"></span><span id="estat">ATURAT</span></p>
-    <p id="acord"></p>
-    <p id="resum"></p>
-  </section>
-  <div class="fila dos" id="afinacio" role="group" aria-label="Afinació"></div>
-  <div class="fila quatre" id="notes" role="group" aria-label="Nota"></div>
-  <div class="fila dos" id="sols" role="group" aria-label="Sense tercera"></div>
-  <div class="fila cinc" id="tipus" role="group" aria-label="Tipus d'acord"></div>
-  <div class="fila dos" id="amplitud" role="group" aria-label="Amplitud"></div>
-  <label class="volum">Volum <input id="volum" type="range" min="0" max="100"></label>
-</main>
+<div class="pantalla" id="lliure">
+  <main>
+    <section class="targeta" aria-live="polite">
+      <p class="estat"><span id="punt"></span><span id="estat">ATURAT</span></p>
+      <p id="acord"></p>
+      <p id="resum"></p>
+    </section>
+    <div class="fila dos" id="afinacio" role="group" aria-label="Afinació"></div>
+    <div class="fila quatre" id="notes" role="group" aria-label="Nota"></div>
+    <div class="fila dos" id="sols" role="group" aria-label="Sense tercera"></div>
+    <div class="fila cinc" id="tipus" role="group" aria-label="Tipus d'acord"></div>
+    <div class="fila dos" id="amplitud" role="group" aria-label="Amplitud"></div>
+    <label class="volum">Volum <input id="volum" type="range" min="0" max="100"></label>
+  </main>
+  <footer>
+    <p class="avis" role="status" hidden></p>
+    <button id="toca" class="principal">Toca</button>
+  </footer>
+</div>
 
-<footer>
-  <p id="avis" role="status" hidden></p>
-  <button id="toca" class="principal">Toca</button>
-</footer>
+<div class="pantalla" id="manual" hidden>
+  <main>
+    <div id="manuals-buit" class="gris" hidden>
+      <p>Encara no tens cap seqüència.</p>
+      <p>Una seqüència és una sèrie curta d'acords per a una obra (per exemple, 4 o 5 acords en sol major). Passes d'un a l'altre quan vols, amb un botó gros o amb un pedal de passar pàgines.</p>
+      <p>Crea'n una amb «+ Seqüència nova».</p>
+    </div>
+    <div id="manuals"></div>
+  </main>
+  <footer>
+    <p class="avis" role="status" hidden></p>
+    <button id="nova" class="principal">+ Seqüència nova</button>
+  </footer>
+</div>
+
+<div class="pantalla" id="sequencia" hidden>
+  <main>
+    <p id="lloc" class="gris"></p>
+    <div id="afinacions">
+      <div class="fila dos" id="afinacio-manual" role="group" aria-label="Afinació"></div>
+      <div class="fila tres" id="la-manual" role="group" aria-label="La de referència"></div>
+    </div>
+    <p id="sense-acords" class="gris">Aquesta seqüència encara no té acords. Prem «Edita» per afegir-n'hi.</p>
+    <div class="fila dos" id="rajoles" role="group" aria-label="Acords"></div>
+    <section class="targeta" id="ara-sona">
+      <div aria-live="polite"><p class="gris">Ara sona</p><p id="ara"></p><p id="despres" class="gris"></p></div>
+      <button id="toca-sequencia">Toca</button>
+    </section>
+    <p id="nota-pedal" class="gris">Amb un pedal de passar pàgines Bluetooth: dreta = següent, esquerra = anterior.</p>
+  </main>
+  <footer>
+    <p class="avis" role="status" hidden></p>
+    <div id="passa">
+      <button id="anterior" aria-label="Anterior">‹</button>
+      <button id="seguent" class="principal">Següent&ensp;›</button>
+    </div>
+  </footer>
+</div>
+
+<div class="pantalla" id="programat" hidden>
+  <main>
+    <fieldset class="targeta" id="editor">
+      <h2 id="titol-programat"></h2>
+      <div class="fila tres">
+        <button id="obre-programat"></button>
+        <button id="nou-programat">Nova</button>
+        <button id="desa-programat">Desa</button>
+      </div>
+      <div class="fila dos junt">
+        <button id="comparteix-programat">Comparteix</button>
+        <button id="esborra-programat">Esborra</button>
+      </div>
+      <label>Nom <input id="p-nom" type="text" placeholder="Per exemple: Bach, preludi 1" autocomplete="off"></label>
+      <div class="fila dos">
+        <label>Compàs <select id="p-compas"></select></label>
+        <label>Compassos d'entrada <select id="p-entrada"></select></label>
+        <label class="casella"><input id="p-bucle" type="checkbox"> Repeteix en bucle</label>
+        <label class="casella"><input id="p-clic" type="checkbox"> Clic</label>
+        <label>Afinació <select id="p-mode"></select></label>
+        <label>La <select id="p-a4"></select></label>
+      </div>
+      <label>Amplitud <select id="p-amplitud"></select></label>
+      <h3>Acords (durada en temps)</h3>
+      <p id="passos-buit" class="gris">Cap acord: «Tocar» farà sonar només el clic.</p>
+      <div id="passos"></div>
+      <button id="afegeix-programat">Afegeix un acord</button>
+    </fieldset>
+  </main>
+  <footer>
+    <p class="avis" role="status" hidden></p>
+    <p id="batec"></p>
+    <p id="acord-ara"></p>
+    <div class="fila dos" id="volums">
+      <label>Acords <input id="vol-acords" type="range" min="0" max="100"></label>
+      <label>Clic <input id="vol-clic" type="range" min="0" max="100"></label>
+    </div>
+    <div id="tempos" role="group" aria-label="Tempo">
+      <button value="-5" aria-label="5 menys">−5</button>
+      <button value="-1" aria-label="1 menys">−1</button>
+      <output id="tempo"></output>
+      <button value="1" aria-label="1 més">+1</button>
+      <button value="5" aria-label="5 més">+5</button>
+    </div>
+    <div id="engega">
+      <button id="metronom">Metrònom</button>
+      <button id="tocar" class="principal">Tocar</button>
+    </div>
+  </footer>
+</div>
+
+<template id="plantilla-pas">
+  <div class="pas">
+    <span></span>
+    <select aria-label="Nota"></select>
+    <select aria-label="Tipus d'acord"></select>
+    <button aria-label="Un temps menys">−</button>
+    <output></output>
+    <button aria-label="Un temps més">+</button>
+    <button>Treu</button>
+  </div>
+</template>
+<input id="fitxer" type="file" hidden>
 
 <dialog id="tots" aria-labelledby="tots-titol">
   <h2 id="tots-titol">Tipus d'acord</h2>
-  <div id="llista"></div>
+  <div id="llista" class="opcions"></div>
   <button class="tanca">Tanca</button>
 </dialog>
 
@@ -54,17 +167,76 @@
   <h2 id="ajustos-titol">Ajustos</h2>
   <h3>La de referència</h3>
   <div class="fila tres" id="la" role="group" aria-label="La de referència"></div>
+  <h3>Pedal</h3>
+  <p class="gris">Per passar d'acord en mode Manual amb un pedal Bluetooth de passar pàgines. La majoria funcionen sense fer res; si el teu no respon, assigna'l aquí.</p>
+  <p id="pedal-ara"></p>
+  <button id="assigna-pedal" class="ample">Assigna el pedal</button>
+  <button id="pedal-habitual" class="ample">Torna a les tecles habituals</button>
   <button class="tanca">Tanca</button>
+</dialog>
+
+<dialog id="assigna" aria-labelledby="assigna-titol">
+  <h2 id="assigna-titol">Assigna el pedal</h2>
+  <p id="assigna-text" aria-live="polite"></p>
+  <button class="tanca">Cancel·la</button>
+</dialog>
+
+<dialog id="dialeg-nova" aria-labelledby="nova-titol">
+  <form method="dialog">
+    <h2 id="nova-titol">Seqüència nova</h2>
+    <input id="nom-nova" type="text" aria-label="Nom de la seqüència" placeholder="p. ex. Minuet en sol major" autocomplete="off">
+    <div class="fila dos"><button type="button" class="tanca">Cancel·la</button><button class="principal">D'acord</button></div>
+  </form>
+</dialog>
+
+<dialog id="edicio" aria-labelledby="edicio-titol">
+  <form method="dialog">
+    <h2 id="edicio-titol">Edita la seqüència</h2>
+    <input id="nom-edicio" type="text" aria-label="Nom de la seqüència" placeholder="Nom de la seqüència" autocomplete="off">
+    <p id="edicio-buida" class="gris">Encara no hi ha cap acord. Afegeix-ne 4 o 5, els que necessitis per a l'obra.</p>
+    <div id="edicio-acords"></div>
+    <button type="button" id="afegeix-manual" class="ample">+ Afegeix un acord</button>
+    <div class="fila tres peu"><button type="button" id="esborra-manual">Esborra</button><button type="button" class="tanca">Cancel·la</button><button class="principal">Desa</button></div>
+  </form>
+</dialog>
+
+<dialog id="dialeg-acord" aria-labelledby="acord-titol">
+  <form method="dialog">
+    <h2 id="acord-titol"></h2>
+    <label>Nota <select id="acord-nota"></select></label>
+    <label>Tipus d'acord <select id="acord-tipus"></select></label>
+    <div class="fila dos"><button type="button" class="tanca">Cancel·la</button><button class="principal">D'acord</button></div>
+  </form>
+</dialog>
+
+<dialog id="dialeg-obre" aria-labelledby="obre-titol">
+  <h2 id="obre-titol">Obre una seqüència</h2>
+  <p id="obre-buit" class="gris">Encara no n'hi ha cap de desada.</p>
+  <div id="obre-llista" class="opcions"></div>
+  <button id="importa-programat" class="ample">Importa un fitxer</button>
+  <button class="tanca">Tanca</button>
+</dialog>
+
+<dialog id="pregunta" aria-labelledby="pregunta-text">
+  <p id="pregunta-text"></p>
+  <div class="fila dos"><button class="tanca">Cancel·la</button><button id="pregunta-si" class="principal">Esborra</button></div>
 </dialog>
 
 <dialog id="quant" aria-labelledby="quant-titol">
   <h2 id="quant-titol">Sobre Purgatònic</h2>
-  <p>Versió web de prova, sense anuncis ni comptes. No recull ni envia cap dada: els ajustos es guarden només en aquest navegador. El feedback és voluntari: obre un formulari de Google i només s'envia el que tu hi escriguis.</p>
+  <p>Eina gratuïta per afinar amb un drone d'acords en tres modes: Lliure (el so es manté), Manual (passes d'acord quan vols) i Programat (amb tempo, compàs i metrònom). Versió web de prova, sense anuncis ni comptes.</p>
+  <p>No recull ni envia cap dada: els ajustos i les seqüències es guarden només en aquest navegador, i les seqüències només en surten si tu les comparteixes. El feedback és voluntari: obre un formulari de Google i només s'envia el que tu hi escriguis.</p>
   <p>Desenvolupada per Jordi Gallén.</p>
   <button class="tanca">Tanca</button>
 </dialog>
 
 <script src="nucli.js"></script>
+<script src="comu.js"></script>
+<script src="audio.js"></script>
+<script src="lliure.js"></script>
+<script src="sequencies.js"></script>
+<script src="manual.js"></script>
+<script src="programat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

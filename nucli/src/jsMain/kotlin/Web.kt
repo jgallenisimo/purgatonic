@@ -10,11 +10,16 @@ object Cataleg {
     fun nom(tipus: String): String = Chords.byCode(tipus).spoken
     fun etiqueta(tipus: String): String = chordTypeLabel(Chords.byCode(tipus))
     fun titol(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).title()
+    /** El nom sencer: «Sol major», «Re setena». */
+    fun nomSencer(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).label.replaceFirstChar { it.uppercase() }
+    val compassos: Array<String> = Meter.entries.map { it.label }.toTypedArray()
+    fun temps(compas: String): Int = Meter.entries.first { it.label == compas }.beats
 }
 
 /** El lliscador de volum, en decibels: posició de 0 a 1 → guany. */
 object Volum {
     fun guany(posicio: Double): Double = Loudness.gain(posicio)
+    fun posicio(guany: Double): Double = Loudness.position(guany)
     /** Volum lineal desat per la web 0.5 o anterior → posició que sona igual. */
     fun migra(lineal: Double): Double = Loudness.migrate(lineal)
 }
@@ -34,4 +39,36 @@ class DroneWeb(sampleRate: Int) {
     fun toca() = player.start()
     fun atura() = player.stop()
     fun bloc(mostres: Int): DoubleArray = player.render(mostres)
+}
+
+/** Una seqüència programada, o només el metrònom si no s'hi afegeix cap pas, per al fil d'àudio. */
+class SequenciaWeb(
+    private val sampleRate: Int, private val natural: Boolean, private val la: Double, amplitud: String,
+    private val compas: String, private val entrada: Int, private val bucle: Boolean, private val clic: Boolean,
+) {
+    private val width = Width.entries.first { it.code == amplitud }
+    private val steps = ArrayList<Step>()
+    private val player by lazy {
+        SequencePlayer(
+            sampleRate, Timeline(steps, Meter.entries.first { it.label == compas }, entrada, bucle),
+            steps.map { s -> s.type?.let { DroneDesign.chordPartials(Chord(s.root, it), natural, la, width) } }, clic,
+        )
+    }
+
+    /** Afegeix un pas, abans de començar. tipus = null és silenci. */
+    fun afegeix(nota: Int, tipus: String?, temps: Int) { steps += Step(nota, tipus?.let { Chords.byCode(it) }, temps) }
+
+    fun tempo(v: Double) { player.tempo = v }
+    fun volums(acords: Double, clic: Double) { player.chordVolume = acords; player.clickVolume = clic }
+    fun atura() = player.stop()
+    fun bloc(mostres: Int): DoubleArray = player.render(mostres)
+
+    val acabat: Boolean get() = player.finished
+    /** Temps des del principi, comptant l'entrada; -1 abans de començar. */
+    val batec: Int get() = player.beat
+    val pas: Int get() = player.step
+    val aEntrada: Boolean get() = player.timeline.inCountIn(player.beat)
+    /** Compàs (des d'1) i temps dins del compàs (des d'1). */
+    val numCompas: Int get() = player.timeline.barAndBeat(player.beat).first
+    val numTemps: Int get() = player.timeline.barAndBeat(player.beat).second + 1
 }

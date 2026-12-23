@@ -41,12 +41,22 @@ h1, h2, h3, p { margin: 0; }
 
 header, main, footer { width: 100%; padding-inline: max(16px, calc(50vw - 240px)); }
 header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px;
+  padding-top: calc(8px + env(safe-area-inset-top));
   background: var(--panell); border-bottom: 1px solid var(--linia);
 }
 h1 { font-size: 20px; font-weight: 600; line-height: 1.2; }
-#versio { font-size: 13px; color: var(--gris); }
+header p { font-size: 13px; color: var(--gris); }
+.barra { display: flex; align-items: center; padding-bottom: 8px; }
+.titol { flex: 1; min-width: 0; }
+.titol h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#torna { font-size: 24px; margin-left: -10px; }
+#modes { display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: -16px; }
+#modes button { color: var(--gris); background: none; border: 0; border-bottom: 1px solid var(--linia); border-radius: 0; }
+#modes button[aria-current=page] { color: var(--tinta); border-bottom: 3px solid var(--accent); font-weight: 600; }
+#modes button:focus-visible { outline-offset: -3px; }
+#definicio { padding-block: 8px 9px; }
+.pantalla { flex: 1; display: flex; flex-direction: column; }
+.gris { color: var(--gris); }
 main { flex: 1; padding-top: 12px; padding-bottom: 16px; }
 footer {
   position: sticky; bottom: 0;
@@ -61,11 +71,16 @@ button {
   border: 1px solid var(--linia); border-radius: 12px;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
+button:disabled { opacity: .45; cursor: default; }
 button:active { filter: brightness(.93); }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed=true] { background: var(--accent-suau); border: 2px solid var(--accent); font-weight: 600; }
 .pla { border-color: transparent; background: none; }
-nav { position: relative; display: flex; }
+input[type=text], select {
+  width: 100%; min-height: 48px; padding: 4px 12px; font: 16px/1.2 Jost, system-ui, sans-serif;
+  color: var(--tinta); background: var(--targeta); border: 1px solid var(--linia); border-radius: 12px;
+}
+.barra nav { position: relative; display: flex; }
 #obre-menu { font-size: 22px; font-weight: 700; min-width: 48px; }
 #menu {
   position: absolute; z-index: 1; top: 100%; right: 0; width: max-content; padding: 6px;
@@ -97,7 +112,8 @@ nav { position: relative; display: flex; }
 
 .volum { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--gris); }
 .volum input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
-#avis { padding-bottom: 10px; }
+.avis { padding-bottom: 10px; }
+.ample { width: 100%; margin-top: 8px; }
 
 dialog {
   width: min(440px, calc(100vw - 32px)); max-height: 85dvh; padding: 18px;
@@ -109,6 +125,69 @@ dialog h3 { margin-top: 18px; font-size: 16px; font-weight: 500; color: var(--gr
 dialog .fila { margin-top: 8px; }
 #amplitud button { padding-inline: 4px; font-size: 15px; }
 dialog p { margin-top: 8px; }
-#llista { display: grid; gap: 6px; margin-top: 12px; }
-#llista button { text-align: left; padding-inline: 14px; }
-.tanca { position: sticky; bottom: 0; width: 100%; margin-top: 16px; box-shadow: 0 0 0 18px var(--panell); }
+.opcions { display: grid; gap: 6px; margin-top: 12px; }
+.opcions button { text-align: left; padding-inline: 14px; }
+.tanca { position: sticky; bottom: 0; width: 100%; margin-top: 26px; box-shadow: 0 0 0 18px var(--panell); }
+dialog form > input, dialog form > label { display: block; margin-top: 12px; }
+dialog form > label select { margin-top: 4px; }
+.fila .tanca { position: static; margin: 0; box-shadow: none; }
+.fila .principal { min-height: 48px; font-size: 16px; }
+
+/* Manual: la llista, la seqüència oberta i l'edició */
+#manuals { display: grid; gap: 10px; }
+#manuals button { display: grid; gap: 4px; padding: 14px 16px; text-align: left; font-weight: 400; }
+#manuals strong { font-size: 20px; font-weight: 600; }
+#manuals span { font-size: 14px; line-height: 1.4; color: var(--gris); }
+#manuals-buit p + p { margin-top: 14px; }
+#lloc { min-height: 20px; font-size: 14px; }
+#afinacions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+#afinacions .fila { gap: 4px; margin-top: 4px; }
+#afinacions button { padding-inline: 2px; font-size: clamp(12px, 3.6vw, 15px); }
+#sense-acords { margin-top: 14px; }
+#rajoles { gap: 8px; margin-top: 10px; }
+#rajoles button { min-height: 92px; font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; scroll-margin-block: 12px 170px; }
+#rajoles button[aria-pressed=true] { color: var(--sobre-accent); background: var(--accent); }
+#ara-sona { display: flex; align-items: center; gap: 12px; margin-top: 14px; text-align: left; }
+#ara-sona div { flex: 1; min-width: 0; }
+#ara-sona .gris { font-size: 14px; }
+#ara { font-size: 28px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+#toca-sequencia { width: 96px; }
+#nota-pedal { margin-top: 12px; font-size: 14px; }
+#passa { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+#passa button { min-height: 84px; font-size: 26px; }
+.fila-acord { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 44px); gap: 4px; margin-top: 6px; }
+.fila-acord button { padding-inline: 4px; }
+.fila-acord button:first-child { padding-inline: 12px 4px; text-align: left; }
+#edicio .peu { position: sticky; bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px 18px; background: var(--panell); }
+
+/* Programat */
+#editor { min-width: 0; margin: 0; text-align: left; }
+#editor h2 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+#editor h3 { margin-top: 20px; font-size: 16px; font-weight: 600; }
+#editor label { display: block; margin-top: 12px; font-size: 14px; color: var(--gris); }
+#editor .fila { gap: 6px 10px; margin-top: 10px; }
+#editor .fila.tres, #editor .junt { gap: 6px; }
+#editor .junt { margin-top: 6px; }
+#editor .fila label { margin-top: 0; align-self: end; }
+#editor .casella { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; color: var(--tinta); }
+.casella input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+.pas { display: grid; grid-template-columns: 24px 52px 26px 1fr 52px 62px; gap: 6px; align-items: center; margin-inline: -8px; padding: 8px; border-radius: 12px; scroll-margin-block: 12px 270px; }
+.pas select { padding-inline: 8px; }
+.pas select:first-of-type { grid-column: 2 / 4; }
+.pas select:last-of-type { grid-column: 4 / 7; }
+.pas button:first-of-type { grid-column: 2; }
+.pas output { grid-column: 3 / 5; }
+.pas button:last-child { padding-inline: 4px; }
+.pas output, #tempo { text-align: center; }
+.pas.ara { background: var(--accent-suau); }
+.invisible { visibility: hidden; }
+#afegeix-programat { width: 100%; margin-top: 8px; }
+#batec, #acord-ara { min-height: 28px; text-align: center; font-size: 20px; font-weight: 600; line-height: 1.4; }
+#volums { gap: 16px; margin-top: 2px; }
+#volums label { display: flex; align-items: center; gap: 8px; color: var(--gris); }
+#volums input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
+#tempos { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; gap: 6px; align-items: center; }
+#tempo { font-size: 20px; font-weight: 600; }
+#engega { display: flex; gap: 6px; margin-top: 8px; }
+#engega button { flex: 1; min-height: 60px; }
+#engega .principal { flex: 2; }
