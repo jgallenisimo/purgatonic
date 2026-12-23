@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Purgatònic per al teu mòbil</title>
+<meta name="description" content="Drone d'acords per afinar. Per a Android i per a iPhone, gratuït.">
+<meta name="theme-color" content="#F4F2F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icones/icona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estil.css">
+<link rel="stylesheet" href="instala.css">
+</head>
+<body>
+<main>
+  <img src="../icones/icona.svg" alt="" width="96" height="96">
+  <h1>Purgatònic</h1>
+  <p class="entrada">Un drone d'acords per afinar mentre toques. Gratuït, sense anuncis i sense comptes.</p>
+
+  <section class="targeta" id="android">
+    <h2>Android</h2>
+    <a class="principal" href="Purgatonic.apk" download>Baixa l'app</a>
+    <ol>
+      <li>Obre el fitxer que s'ha baixat.</li>
+      <li>Si el mòbil t'avisa que l'app no ve de Google Play, permet la instal·lació des del navegador.</li>
+      <li>Prem «Instal·la».</li>
+    </ol>
+  </section>
+
+  <section class="targeta" id="iphone">
+    <h2>iPhone</h2>
+    <a class="principal" href="../">Obre Purgatònic</a>
+    <ol>
+      <li>Obre-la amb Safari.</li>
+      <li>Prem el botó de compartir i tria «Afegeix a la pantalla d'inici».</li>
+      <li>A partir d'ara, obre-la des de la icona.</li>
+    </ol>
+    <p>De moment, la versió per a iPhone només té el mode Lliure. Els modes Manual i Programat són a la d'Android.</p>
+  </section>
+</main>
+<script>
+  // El mòbil de qui obre la pàgina, primer.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('main').insertBefore(document.getElementById('iphone'), document.getElementById('android'));
+</script>
+</body>
+</html>

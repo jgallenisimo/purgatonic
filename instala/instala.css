@@ -1,0 +1,11 @@
+main { padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: 32px; text-align: center; }
+img { border-radius: 22px; }
+h1 { margin-top: 12px; font-size: 34px; }
+h2 { font-size: 21px; font-weight: 600; }
+.entrada { margin: 6px auto 0; max-width: 34ch; font-size: 18px; text-wrap: balance; }
+.targeta { margin-top: 20px; text-align: left; }
+a.principal { display: grid; place-items: center; margin-top: 12px; border-radius: 12px; text-decoration: none; }
+a.principal:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+ol { margin: 14px 0 0; padding-left: 22px; }
+li { margin-top: 4px; }
+.targeta p { margin-top: 12px; color: var(--gris); }
