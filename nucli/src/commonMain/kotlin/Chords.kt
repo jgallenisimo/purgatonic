@@ -13,7 +13,7 @@ data class Interval(val semitones: Int, val cents: Double)
 data class ChordType(val code: String, val spoken: String, val intervals: List<Interval>)
 
 object Chords {
-    /** La quinta del «buit» en NATURAL és la quinta justa 3:2, com a la versió 0.2. */
+    /** La «quinta buida» en NATURAL és la quinta justa 3:2, com a la versió 0.2. */
     val JUST_FIFTH_CENTS = 1200 * log2(1.5) - 700
 
     private fun t(code: String, spoken: String, vararg iv: Pair<Int, Number>) =
@@ -21,7 +21,7 @@ object Chords {
 
     val TYPES = listOf(
         t("nota", ""),
-        t("buit", "buit", 7 to JUST_FIFTH_CENTS),
+        t("buit", "quinta buida", 7 to JUST_FIFTH_CENTS),
         t("M", "major", 4 to -14, 7 to 2),
         t("m", "menor", 3 to 16, 7 to 2),
         t("dis", "disminuït", 3 to 16, 6 to -17),
@@ -71,6 +71,6 @@ fun Chord.title(): String {
 /** Etiqueta d'un tipus d'acord a les llistes. */
 fun chordTypeLabel(t: ChordType) = when (t.code) {
     "nota" -> "nota sola"
-    "buit" -> "buit (sense tercera)"
+    "buit" -> t.spoken
     else -> "${t.spoken} · ${t.code}"
 }
