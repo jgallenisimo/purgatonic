@@ -46,7 +46,7 @@ class SettingsActivity : DroneActivity() {
 
         content.addView(section("PEDAL"))
         val pedal = card()
-        pedal.addView(text("Per passar d'acord a les sessions amb un pedal Bluetooth de passar pàgines. " +
+        pedal.addView(text("Per passar d'acord en mode Voluntari amb un pedal Bluetooth de passar pàgines. " +
             "La majoria funcionen sense fer res; si el teu no respon, assigna'l aquí.", 14f, muted = true))
         pedalInfo = text("", 15f).apply { setPadding(0, px(8), 0, 0) }
         pedal.addView(pedalInfo)
@@ -62,10 +62,6 @@ class SettingsActivity : DroneActivity() {
         content.addView(section("MÉS"))
         val mes = card().apply { setPadding(pad, 0, pad, 0) }
         mes.addView(link("Taula d'acords") { showChordTable(this) })
-        mes.addView(link("Acompanyament i metrònom") {
-            Drone.stop()
-            startActivity(Intent(this, AccompanimentActivity::class.java))
-        })
         mes.addView(link("Sobre l'app") { AboutMenu.show(this) })
         content.addView(mes, lp(MATCH, WRAP))
 

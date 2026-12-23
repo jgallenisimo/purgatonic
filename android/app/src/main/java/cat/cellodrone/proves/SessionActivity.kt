@@ -114,7 +114,7 @@ class SessionActivity : DroneActivity() {
     private fun fillTiles() {
         tiles.removeAllViews(); tileButtons.clear()
         if (session.chords.isEmpty()) {
-            tiles.addView(text("Aquesta sessió encara no té acords. Prem «Edita» per afegir-n'hi.", 16f, muted = true))
+            tiles.addView(text("Aquesta seqüència encara no té acords. Prem «Edita» per afegir-n'hi.", 16f, muted = true))
         } else {
             footnote.text = "Amb un pedal de passar pàgines Bluetooth: dreta = següent, esquerra = anterior."
         }
@@ -148,7 +148,7 @@ class SessionActivity : DroneActivity() {
 
     private fun refresh() {
         title = session.name
-        actionBar?.subtitle = "Sessió"
+        actionBar?.subtitle = Modes.NAMES[Modes.MANUAL]
         val n = session.chords.size
         info.text = if (n == 0) Drone.summary() else "${pos + 1} de $n · ${if (Drone.natural) "NATURAL" else "TEMPERADA"} · La ${Drone.a4.toInt()}"
         val pedal = resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
@@ -227,11 +227,13 @@ class SessionActivity : DroneActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(Menu.NONE, 20, Menu.NONE, "Edita").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+        menu.add(Menu.NONE, 21, 0, "Comparteix")
         return super.onCreateOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == 20) { edit(); return true }
+        if (item.itemId == 21) { shareSession(this, session); return true }
         return super.onOptionsItemSelected(item)
     }
 }

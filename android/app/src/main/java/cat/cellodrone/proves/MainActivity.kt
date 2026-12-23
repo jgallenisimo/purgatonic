@@ -40,7 +40,7 @@ class MainActivity : DroneActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setScreen(buildUi())
+        setScreen(buildUi(), mode = Modes.FREE)
         Celmat.style(findViewById(android.R.id.content))
         AboutMenu.showVersionInTitle(this)
         refresh()
@@ -91,11 +91,6 @@ class MainActivity : DroneActivity() {
         }
         content.addView(row(widthButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
 
-        // Mode sessió: la llista de sessions (una sèrie curta d'acords per obra)
-        content.addView(Button(this).apply {
-            text = "Mode sessió  ›"
-            setOnClickListener { startActivity(Intent(this@MainActivity, SessionsActivity::class.java)) }
-        }, lp(MATCH, px(52)).apply { topMargin = px(14) })
 
         // Volum
         val vol = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -172,14 +167,11 @@ class MainActivity : DroneActivity() {
 
     // Barra de dalt: Ajustos, i al menú ⋮ el feedback i «Quant a l'app».
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(Menu.NONE, 11, Menu.NONE, "Ajustos").setIcon(R.drawable.ic_ajustos).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        Modes.addSettings(menu)
         return super.onCreateOptionsMenu(menu)
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        11 -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
-        else -> super.onOptionsItemSelected(item)
-    }
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = Modes.handleSettings(this, item) || super.onOptionsItemSelected(item)
 
     override fun onDestroy() {
         if (isFinishing) Drone.stop()

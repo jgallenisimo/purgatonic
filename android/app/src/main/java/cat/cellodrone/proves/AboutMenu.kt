@@ -11,9 +11,9 @@ object AboutMenu {
     /** Formulari voluntari de feedback (menú › «Feedback pel desenvolupador»). */
     const val USAGE_FORM = "https://forms.gle/HzsAWKgmMQtbmBd98"
 
-    private const val ABOUT = """Eina gratuïta per afinar amb un drone d'acords, tocar acompanyaments programats i fer servir de metrònom. Sense anuncis i sense comptes.
+    private const val ABOUT = """Eina gratuïta per afinar amb un drone d'acords en tres modes: Lliure (el so es manté), Voluntari (passes d'acord quan vols) i Programat (amb tempo, compàs i metrònom). Sense anuncis i sense comptes.
 
-Privacitat: l'app no recull ni envia cap dada teva, no fa servir el micròfon i no es connecta a internet. Els acompanyaments i les sessions es guarden només en aquest dispositiu i només en surten si tu els comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
+Privacitat: l'app no recull ni envia cap dada teva, no fa servir el micròfon i no es connecta a internet. Les seqüències es guarden només en aquest dispositiu i només en surten si tu les comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
 
 Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:
 
