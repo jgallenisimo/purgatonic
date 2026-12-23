@@ -1,0 +1,17 @@
+{
+  "name": "Purgatònic",
+  "short_name": "Purgatònic",
+  "description": "Drone d'acords per afinar, en afinació temperada o natural.",
+  "lang": "ca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F2F0",
+  "theme_color": "#F4F2F0",
+  "icons": [
+    { "src": "icones/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
