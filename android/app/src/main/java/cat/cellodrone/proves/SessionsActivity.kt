@@ -31,6 +31,7 @@ class SessionsActivity : Activity() {
         screen.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottom)
         setScreen(screen, up = true)
+        Celmat.style(findViewById(android.R.id.content))
     }
 
     override fun onResume() {
@@ -43,7 +44,7 @@ class SessionsActivity : Activity() {
         val list = sessionStore(this).load()
         if (list.isEmpty()) listBox.addView(TextView(this).apply {
             text = "Encara no tens cap sessió.\n\nUna sessió és una sèrie curta d'acords per a una obra (per exemple, 4 o 5 acords en sol major) " +
-                "per passar d'un a l'altre amb un botó gros o dient «dron, següent».\n\nCrea'n una amb el botó de baix, o des de Tocar amb «Afegeix a una sessió»."
+                "per passar d'un a l'altre amb un botó gros o amb un pedal de passar pàgines.\n\nCrea'n una amb «+ Sessió nova»."
             tag = Celmat.MUTED; textSize = 16f; setPadding(px(4), px(8), px(4), 0)
         })
         list.forEachIndexed { i, s ->
@@ -61,14 +62,20 @@ class SessionsActivity : Activity() {
         Celmat.style(listBox)
     }
 
-    private fun open(i: Int) = startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", i))
+    /** La sessió que s'obre passa a ser la primera de la llista (la darrera feta servir, a dalt). */
+    private fun open(i: Int) {
+        val store = sessionStore(this)
+        val list = store.load()
+        if (i in list.indices && i > 0) { list.add(0, list.removeAt(i)); store.save(list) }
+        startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", 0))
+    }
 
     private fun newSession() = askName(this, "Sessió nova", "") { name ->
         val store = sessionStore(this)
         val list = store.load()
-        list += Session(name)
+        list.add(0, Session(name))
         store.save(list)
-        startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", list.size - 1).putExtra("edita", true))
+        startActivity(Intent(this, SessionActivity::class.java).putExtra("sessio", 0).putExtra("edita", true))
     }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { AboutMenu.create(menu); return true }
