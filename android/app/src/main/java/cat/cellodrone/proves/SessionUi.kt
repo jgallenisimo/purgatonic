@@ -8,10 +8,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import java.io.File
 
-/** Diàlegs de les sessions: triar un acord, afegir-lo a una sessió, editar una sessió. */
+/** Diàlegs de les sessions: triar un acord, posar nom, editar una sessió. */
 
 fun sessionStore(a: Activity) = SessionStore(File(a.filesDir, "sessions.json"))
 
@@ -39,24 +38,6 @@ fun askName(a: Activity, title: String, initial: String, onName: (String) -> Uni
     AlertDialog.Builder(a).setTitle(title).setView(box)
         .setPositiveButton("D'acord") { _, _ -> onName(edit.text.toString().trim().ifEmpty { "Sessió sense nom" }) }
         .setNegativeButton("Cancel·la", null)
-        .show()
-}
-
-/** «Afegeix a una sessió»: tria una sessió (o en crea una de nova) i hi posa l'acord al final. */
-fun addToSession(a: Activity, chord: Chord) {
-    val store = sessionStore(a)
-    val list = store.load()
-    fun add(s: Session) {
-        s.chords += chord
-        store.save(list)
-        Toast.makeText(a, "${chord.title()} afegit a «${s.name}» (${s.chords.size} acords)", Toast.LENGTH_SHORT).show()
-    }
-    fun create() = askName(a, "Sessió nova", "") { name -> val s = Session(name); list += s; add(s) }
-    if (list.isEmpty()) { create(); return }
-    AlertDialog.Builder(a).setTitle("Afegeix ${chord.title()} a…")
-        .setItems((list.map { "${it.name}  (${it.chords.size})" } + "+ Sessió nova…").toTypedArray()) { _, i ->
-            if (i < list.size) add(list[i]) else create()
-        }
         .show()
 }
 

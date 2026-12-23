@@ -88,11 +88,11 @@ class MainActivity : DroneActivity() {
         }
         content.addView(row(widthButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
 
-        // Afegeix a una sessió
+        // Mode sessió: la llista de sessions (una sèrie curta d'acords per obra)
         content.addView(Button(this).apply {
-            text = "+  Afegeix a una sessió"
-            setOnClickListener { addToSession(this@MainActivity, Drone.chord) }
-        }, lp(MATCH, px(50)).apply { topMargin = px(14) })
+            text = "Mode sessió  ›"
+            setOnClickListener { startActivity(Intent(this@MainActivity, SessionsActivity::class.java)) }
+        }, lp(MATCH, px(52)).apply { topMargin = px(14) })
 
         // Volum
         val vol = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -162,15 +162,13 @@ class MainActivity : DroneActivity() {
         refresh()
     }
 
-    // Barra de dalt: Sessions, Ajustos i «Quant a l'app».
+    // Barra de dalt: Ajustos, i al menú ⋮ el feedback i «Quant a l'app».
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(Menu.NONE, 10, Menu.NONE, "Sessions").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
         menu.add(Menu.NONE, 11, Menu.NONE, "Ajustos").setIcon(R.drawable.ic_ajustos).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         return super.onCreateOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        10 -> { startActivity(Intent(this, SessionsActivity::class.java)); true }
         11 -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
         else -> super.onOptionsItemSelected(item)
     }
