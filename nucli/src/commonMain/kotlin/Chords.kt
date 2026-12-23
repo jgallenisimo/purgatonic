@@ -62,11 +62,15 @@ object Chords {
     }
 }
 
-/** Nom de l'acord per a la pantalla, amb majúscula inicial: «Re menor», «Sol», «Do setena». */
-fun Chord.title(): String {
-    val name = if (type.code == "nota") NOTE_NAMES[root] else label
-    return name.replaceFirstChar { it.uppercase() }
+/** Xifrat d'un tipus d'acord, com a «Afinacio acords.pdf»: «M», «m7(b5)»… La quinta buida és «5» i la nota sola no en té. */
+fun ChordType.symbol(): String = when (code) {
+    "nota" -> ""
+    "buit" -> "5"
+    else -> code
 }
+
+/** El que sona, amb xifrat: «Sol M», «Re m7», «Do 5», «La». */
+fun Chord.title(): String = "${NOTE_NAMES[root].replaceFirstChar { it.uppercase() }} ${type.symbol()}".trim()
 
 /** Etiqueta d'un tipus d'acord a les llistes. */
 fun chordTypeLabel(t: ChordType) = when (t.code) {
