@@ -181,6 +181,9 @@ class AccompanimentActivity : Activity() {
         editor.addView(Button(this).apply {
             text = "Afegeix acord"
             setOnClickListener {
+                if (acc.steps.size >= Limits.CHORDS) {
+                    Toast.makeText(this@AccompanimentActivity, "El màxim són ${Limits.CHORDS} acords", Toast.LENGTH_SHORT).show(); return@setOnClickListener
+                }
                 acc.steps += acc.steps.lastOrNull() ?: Step(0, Chords.byCode("M"), acc.meter.beats)
                 renderSteps()
             }
@@ -232,7 +235,7 @@ class AccompanimentActivity : Activity() {
                 acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats - 1).coerceAtLeast(1)); showBeats() } }, small())
             line2.addView(beatsText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             line2.addView(Button(this).apply { text = "+"; setOnClickListener {
-                acc.steps[i] = acc.steps[i].copy(beats = acc.steps[i].beats + 1); showBeats() } }, small())
+                acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats + 1).coerceAtMost(Limits.BEATS)); showBeats() } }, small())
             line2.addView(Button(this).apply { text = "Treu"; maxLines = 1; setOnClickListener { acc.steps.removeAt(i); renderSteps() } },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = (8 * dp).toInt() })
             row.addView(line2)
@@ -310,24 +313,23 @@ class AccompanimentActivity : Activity() {
 
     /** Obre un fitxer compartit: una seqüència programada es queda aquí; una del mode Manual va a Manual. */
     private fun importFrom(uri: Uri, external: Boolean = false) {
-        val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
-        if (text != null && importSession(this, text)) {
-            if (playing) stop()
-            if (external) finish()
-            return
-        }
-        val imported = text?.let { AccompanimentFile.decode(it) }
+        val text = readSequenceFile(this, uri) ?: return
+        if (importSession(this, text) { if (playing) stop(); if (external) finish() }) return
+        val imported = AccompanimentFile.decode(text)
         if (imported == null) {
             Toast.makeText(this, "Aquest fitxer no és una seqüència de Purgatònic", Toast.LENGTH_LONG).show(); return
         }
-        if (playing) stop()
-        imported.name = AccompanimentFile.uniqueName(imported.name.ifBlank { "Importat" }, saved.map { it.name })
-        saved += imported.copyDeep()
-        saved.sortBy { it.name.lowercase() }
-        store.save(saved)
-        acc = imported
-        fillEditor()
-        Toast.makeText(this, "Importat i desat: ${imported.name}", Toast.LENGTH_LONG).show()
+        imported.name = Limits.cleanName(imported.name).ifEmpty { "Importada" }
+        confirmImport(this, imported.name, imported.steps.size, Modes.AUTO) {
+            if (playing) stop()
+            imported.name = AccompanimentFile.uniqueName(imported.name, saved.map { it.name })
+            saved += imported.copyDeep()
+            saved.sortBy { it.name.lowercase() }
+            store.save(saved)
+            acc = imported
+            fillEditor()
+            Toast.makeText(this, "Importada i desada: ${imported.name}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun saveCurrent() {

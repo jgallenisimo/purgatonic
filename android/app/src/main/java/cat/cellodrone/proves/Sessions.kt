@@ -23,16 +23,11 @@ data class Session(var name: String, val chords: MutableList<Chord> = mutableLis
 
 /** Les sessions es guarden en un sol fitxer dins la memòria de l'app (filesDir/sessions.json). */
 class SessionStore(private val file: File) {
-    fun load(): MutableList<Session> = runCatching {
-        val arr = JSONArray(file.readText())
+    fun load(): MutableList<Session> = SafeFile.load(file) { arr ->
         MutableList(arr.length()) { Session.fromJson(arr.getJSONObject(it)) }
-    }.getOrElse { mutableListOf() }
+    } ?: mutableListOf()
 
-    fun save(list: List<Session>) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(JSONArray().apply { list.forEach { put(it.toJson()) } }.toString(1))
-        tmp.renameTo(file)
-    }
+    fun save(list: List<Session>) = SafeFile.save(file, JSONArray().apply { list.forEach { put(it.toJson()) } })
 }
 
 /** Fitxer per compartir una seqüència del mode Manual (JSON amb una marca de format). */

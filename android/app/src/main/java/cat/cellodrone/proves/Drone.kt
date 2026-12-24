@@ -1,7 +1,6 @@
 package cat.cellodrone.proves
 
 import android.content.Context
-import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 
@@ -42,7 +41,7 @@ object Drone {
     fun init(c: Context) {
         if (::app.isInitialized) return
         app = c.applicationContext
-        engine = AudioEngine(app.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+        engine = AudioEngine()
         val p = prefs
         natural = p.getBoolean("natural", DEFAULT_NATURAL)
         width = Width.entries.firstOrNull { it.code == p.getString("amplitud", null) } ?: Width.WIDE
@@ -67,7 +66,7 @@ object Drone {
     private fun restart() {
         if (!playing) return
         engine.stop()
-        engine.start(null, partials(), if (muted) 0.0 else Loudness.gain(volume))
+        engine.start(partials(), if (muted) 0.0 else Loudness.gain(volume))
     }
 
     /** Fa sonar aquest acord (si no sonava, comença). */
@@ -88,7 +87,7 @@ object Drone {
     fun start() {
         if (playing) return
         playing = true
-        engine.start(null, partials(), if (muted) 0.0 else Loudness.gain(volume))
+        engine.start(partials(), if (muted) 0.0 else Loudness.gain(volume))
         changed()
     }
 

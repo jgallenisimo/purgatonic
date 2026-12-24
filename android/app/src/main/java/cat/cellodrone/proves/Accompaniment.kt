@@ -45,23 +45,24 @@ data class Accompaniment(
         const val SILENCE = "silenci"
         const val MIN_TEMPO = 20
         const val MAX_TEMPO = 300
+        val LA = listOf(440.0, 441.0, 442.0)
 
         fun fromJson(j: JSONObject) = Accompaniment(
             name = j.optString("nom"),
             meter = Meter.entries.firstOrNull { it.label == j.optString("compas") } ?: Meter.M4_4,
             tempo = j.optInt("tempo", 80).coerceIn(MIN_TEMPO, MAX_TEMPO),
-            countInBars = j.optInt("entrada", 1),
+            countInBars = j.optInt("entrada", 1).coerceIn(0, 2),
             loop = j.optBoolean("bucle", true),
             click = j.optBoolean("clic", true),
             natural = j.optString("mode") == "natural",
-            a4 = j.optDouble("a4", 440.0),
+            a4 = j.optDouble("a4", 440.0).takeIf { it in LA } ?: 440.0,
             width = Width.entries.firstOrNull { it.code == j.optString("amplitud") } ?: Width.WIDE,
             steps = j.optJSONArray("acords").let { arr ->
                 MutableList(arr?.length() ?: 0) { i ->
                     val s = arr!!.getJSONObject(i)
                     val code = s.optString("tipus")
-                    Step(s.optInt("nota"), if (code == SILENCE) null else Chords.TYPES.firstOrNull { it.code == code },
-                        s.optInt("temps", 4).coerceAtLeast(1))
+                    Step(s.optInt("nota").coerceIn(0, 11), if (code == SILENCE) null else Chords.TYPES.firstOrNull { it.code == code },
+                        s.optInt("temps", 4).coerceIn(1, Limits.BEATS))
                 }
             },
         )
@@ -96,16 +97,11 @@ object AccompanimentFile {
 
 /** Desa tots els acompanyaments en un fitxer JSON dins l'app. */
 class AccompanimentStore(private val file: File) {
-    fun load(): MutableList<Accompaniment> = runCatching {
-        val arr = JSONArray(file.readText())
+    fun load(): MutableList<Accompaniment> = SafeFile.load(file) { arr ->
         MutableList(arr.length()) { Accompaniment.fromJson(arr.getJSONObject(it)) }
-    }.getOrElse { mutableListOf() }
+    } ?: mutableListOf()
 
-    fun save(all: List<Accompaniment>) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(JSONArray().apply { all.forEach { put(it.toJson()) } }.toString(1))
-        tmp.renameTo(file)
-    }
+    fun save(all: List<Accompaniment>) = SafeFile.save(file, JSONArray().apply { all.forEach { put(it.toJson()) } })
 }
 
 /**

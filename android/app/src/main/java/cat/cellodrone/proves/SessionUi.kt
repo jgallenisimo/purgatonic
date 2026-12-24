@@ -76,6 +76,7 @@ fun editSession(a: Activity, session: Session, onDone: (Session?) -> Unit) {
         }
         rows.addView(Button(a).apply {
             text = "+  Afegeix un acord"
+            isEnabled = work.chords.size < Limits.CHORDS
             setOnClickListener { pickChord(a, work.chords.lastOrNull() ?: Drone.chord, "Afegeix un acord") { work.chords += it; fill() } }
         }, LinearLayout.LayoutParams(-1, a.px(48)).apply { topMargin = a.px(10) })
         Celmat.style(rows)
@@ -110,17 +111,21 @@ fun shareSession(a: Activity, s: Session) {
 }
 
 /**
- * Si el text és una seqüència del mode Manual, la desa (a dalt de tot, amb un nom que no es repeteixi)
- * i l'obre. Retorna false si no ho és.
+ * Si el text és una seqüència del mode Manual, pregunta si es vol importar i, si és que sí, la desa (a dalt
+ * de tot, amb un nom que no es repeteixi) i l'obre. Retorna false si no ho és.
  */
-fun importSession(a: Activity, text: String): Boolean {
+fun importSession(a: Activity, text: String, onImported: () -> Unit = {}): Boolean {
     val s = SessionFile.decode(text) ?: return false
-    val store = sessionStore(a)
-    val list = store.load()
-    s.name = AccompanimentFile.uniqueName(s.name.ifBlank { "Importada" }, list.map { it.name })
-    list.add(0, s)
-    store.save(list)
-    android.widget.Toast.makeText(a, "Importada i desada: ${s.name}", android.widget.Toast.LENGTH_LONG).show()
-    a.startActivity(android.content.Intent(a, SessionActivity::class.java).putExtra("sessio", 0))
+    s.name = Limits.cleanName(s.name).ifEmpty { "Importada" }
+    confirmImport(a, s.name, s.chords.size, Modes.MANUAL) {
+        val store = sessionStore(a)
+        val list = store.load()
+        s.name = AccompanimentFile.uniqueName(s.name, list.map { it.name })
+        list.add(0, s)
+        store.save(list)
+        android.widget.Toast.makeText(a, "Importada i desada: ${s.name}", android.widget.Toast.LENGTH_LONG).show()
+        a.startActivity(android.content.Intent(a, SessionActivity::class.java).putExtra("sessio", 0))
+        onImported()
+    }
     return true
 }

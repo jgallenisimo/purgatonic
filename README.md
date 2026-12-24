@@ -4,7 +4,7 @@ Drone d'acords per afinar, en afinació TEMPERADA o NATURAL. De Jordi Gallén.
 
 - `nucli/`: acords, afinacions i síntesi en Kotlin, sense dependre de cap plataforma. Es compila a JavaScript per a la web.
 - `web/`: la versió web (HTML, CSS i JavaScript, sense biblioteques), amb els modes Lliure, Manual i Programat. Els fitxers de seqüències (`sequencies.js`) són els mateixos que els de l'app Android.
-- `android/`: l'app Android (3.5). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
+- `android/`: l'app Android (3.6). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
 
 ## Compilar
 

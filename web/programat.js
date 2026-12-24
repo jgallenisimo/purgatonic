@@ -56,7 +56,7 @@ function pintaPassos() {
   $('passos').replaceChildren(...seq.acords.map((a, i) => {
     const fila = $('plantilla-pas').content.firstElementChild.cloneNode(true);
     const [numero, selNota, selTipus, menys, temps, mes, treu] = fila.children;
-    const pintaTemps = () => { temps.textContent = `${a.temps} temps`; menys.disabled = a.temps < 2; };
+    const pintaTemps = () => { temps.textContent = `${a.temps} temps`; menys.disabled = a.temps < 2; mes.disabled = a.temps >= LIMITS.temps; };
     numero.textContent = `${i + 1}.`;
     omple(selNota, cataleg.notes.map((nom, n) => [n, nom]));
     omple(selTipus, [...cataleg.tipus.map((codi) => [codi, cataleg.etiqueta(codi)]), [SILENCI, SILENCI]]);
@@ -75,6 +75,7 @@ function pintaPassos() {
   canviat();
 }
 $('afegeix-programat').onclick = () => {
+  if (seq.acords.length >= LIMITS.acords) { avisa(`El màxim són ${LIMITS.acords} acords.`, 4); return; }
   seq.acords.push(seq.acords.length ? { ...seq.acords.at(-1) } : { nota: 0, tipus: 'M', temps: cataleg.temps(seq.compas) });
   pintaPassos();
 };

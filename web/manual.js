@@ -104,6 +104,7 @@ $('dialeg-nova').querySelector('form').onsubmit = () => {
 function pintaEdicio() {
   const { acords } = feina;
   $('edicio-buida').hidden = acords.length > 0;
+  $('afegeix-manual').disabled = acords.length >= LIMITS.acords;
   $('edicio-acords').replaceChildren(...acords.map((a, i) => {
     const fila = document.createElement('div');
     fila.className = 'fila-acord';
