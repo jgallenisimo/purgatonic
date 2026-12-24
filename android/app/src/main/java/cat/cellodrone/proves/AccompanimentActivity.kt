@@ -45,7 +45,6 @@ class AccompanimentActivity : Activity() {
     private lateinit var tempoText: TextView
     private lateinit var playButton: Button
     private lateinit var metroButton: Button
-    private lateinit var currentName: TextView
     private val stepRows = mutableListOf<View>()
     private var playing = false
 
@@ -55,19 +54,12 @@ class AccompanimentActivity : Activity() {
         Drone.init(this); Drone.stop()          // l'acompanyament fa sonar els seus propis acords
         store = AccompanimentStore(File(filesDir, "acompanyaments.json"))
         saved = store.load()
-        acc = saved.firstOrNull()?.copyDeep() ?: example()
-        setScreen(buildUi(), mode = Modes.AUTO)
+        // La llista (ProgramatActivity) posa a dalt la seqüència que s'obre.
+        acc = saved.firstOrNull()?.copyDeep() ?: run { finish(); return }
+        setScreen(buildUi(), up = true)
         Celmat.style(findViewById(android.R.id.content))
-        AboutMenu.showVersionInTitle(this)
-        if (savedInstanceState == null) handleIncoming(intent)
+        showTitle()
     }
-
-    /** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
-    private fun fresh() = Accompaniment(natural = Drone.natural, a4 = Drone.a4, width = Drone.width)
-
-    private fun example() = Accompaniment(name = "", natural = Drone.natural, a4 = Drone.a4, width = Drone.width, steps = mutableListOf(
-        Step(2, Chords.byCode("m"), 4), Step(7, Chords.byCode("m"), 4),
-        Step(9, Chords.byCode("7"), 4), Step(2, Chords.byCode("m"), 4)))
 
     private fun Accompaniment.copyDeep() = copy(steps = steps.toMutableList())
 
@@ -129,32 +121,6 @@ class AccompanimentActivity : Activity() {
     /** Omple (o torna a omplir) l'editor amb l'acompanyament actual. */
     private fun fillEditor() {
         editor.removeAllViews()
-
-        currentName = TextView(this).apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD }
-        editor.addView(currentName)
-        showCurrentName()
-        fun fileButton(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
-        fun weight() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        // Tres botons a dalt i dos a baix, perquè «Comparteix» hi càpiga sencer.
-        val fileRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fileRow1.addView(fileButton("Obre (${saved.size})") { openDialog() }, weight())
-        fileRow1.addView(fileButton("Nou") { acc = fresh(); fillEditor() }, weight())
-        fileRow1.addView(fileButton("Desa") { saveCurrent() }, weight())
-        editor.addView(fileRow1)
-        val fileRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fileRow2.addView(fileButton("Comparteix") { shareCurrent() }, weight())
-        fileRow2.addView(fileButton("Esborra") { deleteCurrent() }, weight())
-        editor.addView(fileRow2)
-
-        editor.addView(label("Nom"))
-        editor.addView(EditText(this).apply {
-            setText(acc.name); hint = "Per exemple: Bach, preludi 1"; setSingleLine()
-            addTextChangedListener(object : TextWatcher {
-                override fun afterTextChanged(s: Editable?) { acc.name = s.toString(); showCurrentName() }
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            })
-        })
 
         val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row1.addView(column("Compàs", choiceSpinner(this, Meter.entries, { it.label }, acc.meter.ordinal) { acc.meter = it; if (::tempoText.isInitialized) showTempo() }))
@@ -250,46 +216,6 @@ class AccompanimentActivity : Activity() {
 
     // ---------------------------------------------------------------- desar i obrir
 
-    private fun showCurrentName() {
-        val isSaved = saved.any { it.name == acc.name }
-        currentName.text = when {
-            acc.name.isBlank() -> "Seqüència nova (sense desar)"
-            isSaved -> acc.name
-            else -> "${acc.name} (sense desar)"
-        }
-    }
-
-    /** Llista dels acompanyaments desats, per obrir-ne un, i opció d'importar-ne un fitxer. */
-    private fun openDialog() {
-        val b = AlertDialog.Builder(this).setTitle("Obre una seqüència")
-        if (saved.isEmpty()) b.setMessage("Encara no n'hi ha cap de desat.")
-        // Només el nom, una fila per seqüència separada per una línia; la que tens oberta, en taronja.
-        var dialog: AlertDialog? = null
-        if (saved.isNotEmpty()) {
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 4, pad, 0) }
-            saved.forEachIndexed { i, a ->
-                if (i > 0) box.addView(View(this).apply { setBackgroundColor(getColor(R.color.celmat_line)) }, LinearLayout.LayoutParams(-1, 1))
-                box.addView(TextView(this).apply {
-                    text = a.name.ifBlank { "Sense nom" }; textSize = 18f
-                    typeface = Celmat.font(this@AccompanimentActivity, if (a.name == acc.name) 600 else 400)
-                    setTextColor(if (a.name == acc.name) Celmat.accent(context) else Celmat.ink(context))
-                    setPadding(0, pad * 3 / 4, 0, pad * 3 / 4)
-                    val ripple = android.util.TypedValue()
-                    theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
-                    setBackgroundResource(ripple.resourceId)
-                    setOnClickListener { acc = saved[i].copyDeep(); fillEditor(); dialog?.dismiss() }
-                })
-            }
-            b.setView(ScrollView(this).apply { addView(box) })
-        }
-        b.setNeutralButton("Importa un fitxer") { _, _ ->
-            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
-            }, REQUEST_IMPORT)
-        }
-        dialog = b.setNegativeButton("Tanca", null).show()
-    }
-
     /** Envia l'acompanyament com a fitxer .json pel menú de compartir d'Android. */
     private fun shareCurrent() {
         if (acc.name.isBlank()) { Toast.makeText(this, "Posa-li un nom abans de compartir-lo", Toast.LENGTH_SHORT).show(); return }
@@ -304,73 +230,38 @@ class AccompanimentActivity : Activity() {
         startActivity(Intent.createChooser(send, "Comparteix «${acc.name}»"))
     }
 
-    @Deprecated("API d'Activity sense AndroidX")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_IMPORT && resultCode == RESULT_OK) data?.data?.let { importFrom(it) }
+    private fun showTitle() {
+        title = acc.name.ifBlank { "Sense nom" }
+        actionBar?.subtitle = Modes.NAMES[Modes.AUTO]
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleIncoming(intent)
-    }
-
-    /** Fitxer rebut des d'una altra app (WhatsApp, correu, gestor de fitxers…). */
-    private fun handleIncoming(intent: Intent?) {
-        val uri: Uri? = when (intent?.action) {
-            Intent.ACTION_VIEW -> intent.data
-            @Suppress("DEPRECATION")
-            Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM)
-            else -> null
-        }
-        if (uri != null) importFrom(uri, external = true)
-        setIntent(Intent(this, AccompanimentActivity::class.java))     // no el tornis a importar
-    }
-
-    /** Obre un fitxer compartit: una seqüència programada es queda aquí; una del mode Manual va a Manual. */
-    private fun importFrom(uri: Uri, external: Boolean = false) {
-        val text = readSequenceFile(this, uri) ?: return
-        if (importSession(this, text) { if (playing) stop(); if (external) finish() }) return
-        val imported = AccompanimentFile.decode(text)
-        if (imported == null) {
-            Toast.makeText(this, "Aquest fitxer no és una seqüència de Purgatònic", Toast.LENGTH_LONG).show(); return
-        }
-        imported.name = Limits.cleanName(imported.name).ifEmpty { "Importada" }
-        confirmImport(this, imported.name, imported.steps.size, Modes.AUTO) {
-            if (playing) stop()
-            imported.name = AccompanimentFile.uniqueName(imported.name, saved.map { it.name })
-            saved += imported.copyDeep()
-            saved.sortBy { it.name.lowercase() }
-            store.save(saved)
-            acc = imported
-            fillEditor()
-            Toast.makeText(this, "Importada i desada: ${imported.name}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun saveCurrent() {
-        if (acc.name.isBlank()) { Toast.makeText(this, "Posa-li un nom abans de desar-lo", Toast.LENGTH_SHORT).show(); return }
-        val i = saved.indexOfFirst { it.name == acc.name }
-        if (i >= 0) saved[i] = acc.copyDeep() else saved += acc.copyDeep()
-        saved.sortBy { it.name.lowercase() }
+    /** Els canvis es desen sols (com a Manual): no cal cap botó «Desa». */
+    private fun saveNow() {
+        if (saved.isEmpty()) return
+        saved[0] = acc.copyDeep()
         store.save(saved)
-        fillEditor()
-        Toast.makeText(this, "Desat: ${acc.name}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun rename() = askName(this, "Canvia el nom", acc.name) { name ->
+        val clean = Limits.cleanName(name).ifEmpty { acc.name }
+        acc.name = AccompanimentFile.uniqueName(clean, saved.drop(1).map { it.name })
+        saveNow(); showTitle()
     }
 
     private fun deleteCurrent() {
-        val i = saved.indexOfFirst { it.name == acc.name }
-        if (i < 0) { Toast.makeText(this, "Aquesta seqüència no està desada", Toast.LENGTH_SHORT).show(); return }
         AlertDialog.Builder(this)
             .setMessage("Vols esborrar «${acc.name}»?")
             .setPositiveButton("Esborra") { _, _ ->
-                saved.removeAt(i); store.save(saved)
-                acc = saved.firstOrNull()?.copyDeep() ?: fresh()
-                fillEditor()
+                if (playing) stop()
+                saved.removeAt(0); store.save(saved)
+                deleted = true
+                finish()
             }
             .setNegativeButton("Cancel·la", null)
             .show()
     }
+
+    private var deleted = false
 
     // ---------------------------------------------------------------- tocar
 
@@ -434,15 +325,32 @@ class AccompanimentActivity : Activity() {
         ui.postDelayed({ tick(tl, steps) }, 30)
     }
 
-    companion object { private const val REQUEST_IMPORT = 7 }
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        menu.add(android.view.Menu.NONE, MENU_RENAME, 0, "Canvia el nom")
+        menu.add(android.view.Menu.NONE, MENU_SHARE, 1, "Comparteix")
+        menu.add(android.view.Menu.NONE, MENU_DELETE, 2, "Esborra")
+        AboutMenu.create(menu); return true
+    }
 
-    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { Modes.addSettings(menu); AboutMenu.create(menu); return true }
-
-    override fun onOptionsItemSelected(item: android.view.MenuItem) =
-        Modes.handleSettings(this, item) || AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> { finish(); return true }
+            MENU_RENAME -> { rename(); return true }
+            MENU_SHARE -> { shareCurrent(); return true }
+            MENU_DELETE -> { deleteCurrent(); return true }
+        }
+        return AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
+    }
 
     override fun onPause() {
         if (playing) stop()
+        if (!deleted) saveNow()
         super.onPause()
+    }
+
+    companion object {
+        private const val MENU_RENAME = 40
+        private const val MENU_SHARE = 41
+        private const val MENU_DELETE = 42
     }
 }

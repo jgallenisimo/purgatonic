@@ -23,7 +23,7 @@ object Modes {
         "Prepares una seqüència d'acords i passes al següent quan vols, amb el pedal o tocant la pantalla.",
         "Prepares una seqüència d'acords i l'app avança sola seguint el tempo i el compàs, amb el metrònom.",
     )
-    private val SCREENS = listOf(MainActivity::class.java, SessionsActivity::class.java, AccompanimentActivity::class.java)
+    private val SCREENS = listOf(MainActivity::class.java, SessionsActivity::class.java, ProgramatActivity::class.java)
 
     /** Pestanyes de dalt, sempre visibles, amb la definició del mode actual a sota. */
     fun tabs(a: Activity, current: Int): View {

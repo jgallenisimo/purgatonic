@@ -106,7 +106,7 @@ async function comparteix(mode, s) {
 /** Nom d'un fitxer importat: una sola línia, sense caràcters invisibles i no gaire llarg. */
 const nomNet = (nom) => nom.replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, LIMITS.nom).trim();
 
-/** Tria un fitxer, pregunta, desa la seqüència que hi ha i l'obre al seu mode, sigui quina sigui la pantalla on som. */
+/** Tria un fitxer, pregunta, desa la seqüència que hi ha i va al seu mode, sigui quina sigui la pantalla on som. */
 $('fitxer').onchange = async () => {
   const [fitxer] = $('fitxer').files;
   $('fitxer').value = '';                  // perquè es pugui tornar a triar el mateix
@@ -123,8 +123,9 @@ $('fitxer').onchange = async () => {
     const totes = desades.tot();
     seq.nom = nomLliure(seq.nom, totes.map((s) => s.nom));
     if (!desades.desa([seq, ...totes])) return;
-    if (mode === 'manual') { mostra('manual'); obreSequencia(0); } else { mostra('programat'); obreProgramada(seq); }
+    if (mode === 'manual') { mostra('manual'); obreSequencia(0); } else { mostra('programat'); }
     avisa(`Importada i desada: ${seq.nom}`, 5);
   }, 'Importa');
 };
-const importa = () => $('fitxer').click();
+$('importa').onclick = () => $('fitxer').click();
+$('comparteix').onclick = () => (pantalla === 'sequencia' ? comparteix('manual', actual) : comparteix('programat', seq));

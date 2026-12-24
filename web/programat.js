@@ -1,30 +1,70 @@
 'use strict';
 // Mode Programat: una seqüència amb durades que avança sola seguint el tempo i el compàs, amb metrònom.
 
-/** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
-const nova = (acords = []) => programat({
-  mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la, amplitud: ajustos.amplitud, acords,
-});
-const EXEMPLE = [[2, 'm'], [7, 'm'], [9, '7'], [2, 'm']].map(([n, tipus]) => ({ nota: n, tipus, temps: 4 }));
+let seq = null;                          // la seqüència oberta
+let lloc = 0;                            // el seu lloc a la llista desada
 
-// El que s'està editant es guarda sempre, perquè no es perdi si el mòbil tanca la pàgina.
-const ESBORRANY = 'purgatonic-programat-esborrany';
-let seq = null;
-try { const e = JSON.parse(localStorage.getItem(ESBORRANY)); if (e) seq = programat(e); } catch { /* cap esborrany */ }
-seq ??= programats.tot()[0] ?? nova(EXEMPLE);
+const nomPas = (a) => (a.tipus === SILENCI ? SILENCI : cataleg.nomSencer(a.nota, a.tipus));
 
+const pintaProgramats = () => pintaTargetes('programats', programats.tot(),
+  (acords) => acords.map(nomPas).filter((nom, i, tots) => nom !== tots[i - 1]).join('  ·  ') || 'Només metrònom', obreProgramada);
+
+/** La seqüència que s'obre passa a ser la primera de la llista, com a Manual. */
+function obreProgramada(i) {
+  const totes = programats.tot();
+  [seq] = totes.splice(i, 1);
+  lloc = i === 0 || programats.desa([seq, ...totes]) ? 0 : i;
+  entra('programada', 'programat', seq.nom || 'Sense nom');
+  pintaEditor();
+}
+
+/** Els canvis es desen sols: no hi ha cap botó «Desa». */
 function canviat() {
-  try { localStorage.setItem(ESBORRANY, JSON.stringify(seq)); } catch { /* sense emmagatzematge */ }
-  const desada = programats.tot().some((s) => s.nom === seq.nom);
-  $('titol-programat').textContent = !seq.nom.trim() ? 'Seqüència nova (sense desar)' : desada ? seq.nom : `${seq.nom} (sense desar)`;
+  const totes = programats.tot();
+  totes[lloc] = seq;
+  programats.desa(totes);
   pintaTempo();
 }
 
-function obreProgramada(s) {
-  if (sonant === 'sequencia') atura();
-  seq = s;
-  pintaEditor();
-}
+/** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
+$('nova-programat').onclick = () => demanaNom('Seqüència nova', '', (nom) => {
+  const totes = programats.tot();
+  const s = programat({
+    nom: nomLliure(nomNet(nom), totes.map((t) => t.nom)),
+    mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la, amplitud: ajustos.amplitud,
+  });
+  if (programats.desa([s, ...totes])) obreProgramada(0);
+});
+
+$('canvia-nom').onclick = () => demanaNom('Canvia el nom', seq.nom, (nom) => {
+  seq.nom = nomLliure(nomNet(nom), programats.tot().filter((_, i) => i !== lloc).map((s) => s.nom));
+  $('nom-sequencia').textContent = seq.nom;
+  canviat();
+});
+
+$('esborra-programat').onclick = () => pregunta(`Vols esborrar «${seq.nom}»?`, () => {
+  const totes = programats.tot();
+  totes.splice(lloc, 1);
+  if (programats.desa(totes)) history.back();
+});
+
+// Fins a la 0.11, el que s'editava sense desar es guardava a part. Si hi havia feina, passa a la llista.
+try {
+  const CLAU_VELLA = 'purgatonic-programat-esborrany';
+  const vell = JSON.parse(localStorage.getItem(CLAU_VELLA));
+  if (vell) {
+    const s = programat(vell);
+    const totes = programats.tot();
+    const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const exemple = [[2, 'm'], [7, 'm'], [9, '7'], [2, 'm']].map(([n, tipus]) => ({ nota: n, tipus, temps: 4 }));
+    const buit = !s.nom.trim() && (!s.acords.length || igual(s.acords, exemple));
+    if (!buit && !totes.some((t) => igual(t, s))) {
+      s.nom = nomLliure(nomNet(s.nom) || 'Seqüència sense nom', totes.map((t) => t.nom));
+      localStorage.setItem('purgatonic-programat', JSON.stringify([s, ...totes]));
+    }
+    localStorage.removeItem(CLAU_VELLA);
+  }
+} catch { /* sense emmagatzematge, o esborrany malmès */ }
 
 // ------------------------------------------------------------------- editor
 
@@ -40,13 +80,11 @@ for (const [camp, opcions] of Object.entries(camps)) {
   $(`p-${camp}`).onchange = (e) => { seq[camp] = typeof opcions[0][0] === 'number' ? Number(e.target.value) : e.target.value; canviat(); };
 }
 for (const camp of ['bucle', 'clic']) $(`p-${camp}`).onchange = (e) => { seq[camp] = e.target.checked; canviat(); };
-$('p-nom').oninput = (e) => { seq.nom = e.target.value; canviat(); };
 
 function pintaEditor() {
-  $('p-nom').value = seq.nom;
   for (const camp in camps) $(`p-${camp}`).value = seq[camp];
   for (const camp of ['bucle', 'clic']) $(`p-${camp}`).checked = seq[camp];
-  $('obre-programat').textContent = `Obre (${programats.tot().length})`;
+  $('batec').textContent = ESPERA;
   pintaPassos();
 }
 
@@ -78,46 +116,6 @@ $('afegeix-programat').onclick = () => {
   if (seq.acords.length >= LIMITS.acords) { avisa(`El màxim són ${LIMITS.acords} acords.`, 4); return; }
   seq.acords.push(seq.acords.length ? { ...seq.acords.at(-1) } : { nota: 0, tipus: 'M', temps: cataleg.temps(seq.compas) });
   pintaPassos();
-};
-
-// ------------------------------------------------------------------ fitxers
-
-$('nou-programat').onclick = () => obreProgramada(nova());
-$('obre-programat').onclick = () => {
-  const totes = programats.tot();
-  $('obre-buit').hidden = totes.length > 0;
-  $('obre-llista').replaceChildren(...totes.map((s) => {
-    const b = document.createElement('button');
-    b.textContent = s.nom;
-    b.setAttribute('aria-pressed', s.nom === seq.nom);
-    b.onclick = () => { $('dialeg-obre').close(); obreProgramada(s); };
-    return b;
-  }));
-  $('dialeg-obre').showModal();
-};
-$('importa-programat').onclick = () => { $('dialeg-obre').close(); importa(); };
-
-/** Sense nom no es pot desar ni compartir. */
-function teNom(per) {
-  seq.nom = seq.nom.trim();
-  if (!seq.nom) { avisa(`Posa-li un nom abans de ${per}.`, 5); $('p-nom').focus(); }
-  return Boolean(seq.nom);
-}
-$('desa-programat').onclick = () => {
-  if (!teNom('desar-la')) return;
-  const totes = [...programats.tot().filter((s) => s.nom !== seq.nom), seq].sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));
-  if (!programats.desa(totes)) return;
-  pintaEditor();
-  avisa(`Desada: ${seq.nom}`, 4);
-};
-$('comparteix-programat').onclick = () => { if (teNom('compartir-la')) comparteix('programat', seq); };
-$('esborra-programat').onclick = () => {
-  const totes = programats.tot();
-  if (!totes.some((s) => s.nom === seq.nom)) { avisa('Aquesta seqüència no està desada.', 4); return; }
-  pregunta(`Vols esborrar «${seq.nom}»?`, () => {
-    const queden = totes.filter((s) => s.nom !== seq.nom);
-    if (programats.desa(queden)) obreProgramada(queden[0] ?? nova());
-  });
 };
 
 // -------------------------------------------------------------------- tocar
@@ -159,7 +157,7 @@ function engegaSequencia(nomesMetronom) {
     if (m.final) { final = true; atura(); return; }
     const acord = acords[m.pas];
     $('batec').textContent = m.entrada ? `Entrada: ${m.temps}` : `Compàs ${m.compas} · temps ${m.temps}`;
-    $('acord-ara').textContent = !acord ? '' : acord.tipus === SILENCI ? SILENCI : cataleg.nomSencer(acord.nota, acord.tipus);
+    $('acord-ara').textContent = acord ? nomPas(acord) : '';
     marca(m.pas);
   }, () => {
     $('editor').disabled = false;
@@ -178,5 +176,3 @@ function engegaSequencia(nomesMetronom) {
 }
 $('tocar').onclick = () => (sonant ? atura() : engegaSequencia(false));
 $('metronom').onclick = () => (sonant ? atura() : engegaSequencia(true));
-$('batec').textContent = ESPERA;
-pintaEditor();

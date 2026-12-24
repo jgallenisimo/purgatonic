@@ -34,6 +34,10 @@
         <activity
             android:name=".AccompanimentActivity"
             android:label="Programat"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ProgramatActivity"
+            android:label="Programat"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait">

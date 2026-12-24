@@ -47,6 +47,7 @@ class CapturesTest {
             Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
         shoot(s, "sessio$suffix")
         shoot(Robolectric.buildActivity(SettingsActivity::class.java).setup().get(), "ajustos$suffix")
+        shoot(Robolectric.buildActivity(ProgramatActivity::class.java).setup().get(), "programat-llista$suffix")
         shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix", 5200)
     }
 
@@ -60,20 +61,7 @@ class CapturesTest {
             val list = store.load(); list.add(0, list.removeAt(list.indexOfFirst { it.name == Examples.ALL[i].name })); store.save(list)
             shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "exemples-programat-$i", 5200)
         }
-        // El diàleg «Obre una seqüència»
-        val acc = Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get()
-        fun find(v: View): android.widget.Button? = when (v) {
-            is android.widget.Button -> v.takeIf { it.text.startsWith("Obre") }
-            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
-            else -> null
-        }
-        find(acc.window.decorView)!!.performClick()
-        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-        val v = d.window!!.decorView
-        v.measure(View.MeasureSpec.makeMeasureSpec(1100, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        v.layout(0, 0, 1100, v.measuredHeight)
-        val bmp = Bitmap.createBitmap(1100, v.measuredHeight, Bitmap.Config.ARGB_8888); v.draw(Canvas(bmp))
-        File(out, "exemples-obre.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shoot(Robolectric.buildActivity(ProgramatActivity::class.java).setup().get(), "exemples-llista")
     }
 
     @Test fun clar() = all("-clar")
