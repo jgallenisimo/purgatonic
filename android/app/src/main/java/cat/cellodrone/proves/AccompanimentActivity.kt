@@ -263,15 +263,31 @@ class AccompanimentActivity : Activity() {
     private fun openDialog() {
         val b = AlertDialog.Builder(this).setTitle("Obre una seqüència")
         if (saved.isEmpty()) b.setMessage("Encara no n'hi ha cap de desat.")
-        else b.setItems(saved.map { "${it.name}  ·  ${it.meter.label}, ${it.steps.size} acords, ${it.tempo}" }.toTypedArray()) { _, i ->
-            acc = saved[i].copyDeep(); fillEditor()
+        // Només el nom, una fila per seqüència separada per una línia; la que tens oberta, en taronja.
+        var dialog: AlertDialog? = null
+        if (saved.isNotEmpty()) {
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 4, pad, 0) }
+            saved.forEachIndexed { i, a ->
+                if (i > 0) box.addView(View(this).apply { setBackgroundColor(getColor(R.color.celmat_line)) }, LinearLayout.LayoutParams(-1, 1))
+                box.addView(TextView(this).apply {
+                    text = a.name.ifBlank { "Sense nom" }; textSize = 18f
+                    typeface = Celmat.font(this@AccompanimentActivity, if (a.name == acc.name) 600 else 400)
+                    setTextColor(if (a.name == acc.name) Celmat.accent(context) else Celmat.ink(context))
+                    setPadding(0, pad * 3 / 4, 0, pad * 3 / 4)
+                    val ripple = android.util.TypedValue()
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                    setBackgroundResource(ripple.resourceId)
+                    setOnClickListener { acc = saved[i].copyDeep(); fillEditor(); dialog?.dismiss() }
+                })
+            }
+            b.setView(ScrollView(this).apply { addView(box) })
         }
         b.setNeutralButton("Importa un fitxer") { _, _ ->
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
             }, REQUEST_IMPORT)
         }
-        b.setNegativeButton("Tanca", null).show()
+        dialog = b.setNegativeButton("Tanca", null).show()
     }
 
     /** Envia l'acompanyament com a fitxer .json pel menú de compartir d'Android. */

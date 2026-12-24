@@ -56,6 +56,7 @@ class SessionsActivity : Activity() {
             card.addView(TextView(this).apply {
                 text = if (s.chords.isEmpty()) "Sense acords" else s.chords.joinToString("  ·  ") { it.title() }
                 tag = Celmat.MUTED; textSize = 14f; setPadding(0, px(4), 0, 0)
+                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
             })
             card.setOnClickListener { open(i) }
             listBox.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (i == 0) 0 else 10) })

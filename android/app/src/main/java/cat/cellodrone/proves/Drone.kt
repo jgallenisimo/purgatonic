@@ -52,6 +52,7 @@ object Drone {
             else Loudness.migrate(p.getFloat("volum", 0.6f).toDouble()).also { p.edit().putFloat("volum_pos", it.toFloat()).apply() }
         val type = Chords.TYPES.firstOrNull { it.code == p.getString("tipus", null) } ?: Chords.byCode("M")
         chord = Chord(p.getInt("nota", 0).coerceIn(0, 11), type)
+        Examples.install(app, natural, a4, width)
         // Les ordres de veu ja no hi són (Jordi, 23-12-2026): s'esborra el model de veu baixat (~70 MB).
         val model = java.io.File(app.filesDir, "model-ca")
         if (model.exists()) Thread { model.deleteRecursively() }.start()

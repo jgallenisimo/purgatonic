@@ -50,6 +50,32 @@ class CapturesTest {
         shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix", 5200)
     }
 
+    /** Les seqüències d'exemple, tal com les troba algú que instal·la l'app per primera vegada. */
+    @Test fun exemples() {
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        Examples.install(main, true, 442.0, Width.WIDE)
+        shoot(Robolectric.buildActivity(SessionsActivity::class.java).setup().get(), "exemples-manual")
+        val store = AccompanimentStore(File(main.filesDir, "acompanyaments.json"))
+        Examples.ALL.indices.forEach { i ->
+            val list = store.load(); list.add(0, list.removeAt(list.indexOfFirst { it.name == Examples.ALL[i].name })); store.save(list)
+            shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "exemples-programat-$i", 5200)
+        }
+        // El diàleg «Obre una seqüència»
+        val acc = Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get()
+        fun find(v: View): android.widget.Button? = when (v) {
+            is android.widget.Button -> v.takeIf { it.text.startsWith("Obre") }
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        find(acc.window.decorView)!!.performClick()
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val v = d.window!!.decorView
+        v.measure(View.MeasureSpec.makeMeasureSpec(1100, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        v.layout(0, 0, 1100, v.measuredHeight)
+        val bmp = Bitmap.createBitmap(1100, v.measuredHeight, Bitmap.Config.ARGB_8888); v.draw(Canvas(bmp))
+        File(out, "exemples-obre.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun clar() = all("-clar")
 
     @Config(qualifiers = "+night")
