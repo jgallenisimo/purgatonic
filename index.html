@@ -16,16 +16,18 @@
 <body>
 <header>
  <div class="barra">
-  <button id="torna" class="pla" data-nomes="sequencia" aria-label="Torna a la llista">←</button>
-  <div class="titol" data-nomes="sequencia"><h1 id="nom-sequencia"></h1><p>Manual</p></div>
+  <button id="torna" class="pla" data-nomes="sequencia programada" aria-label="Torna a la llista">←</button>
+  <div class="titol" data-nomes="sequencia programada"><h1 id="nom-sequencia"></h1><p id="mode-sequencia"></p></div>
   <div class="titol" data-nomes="lliure manual programat"><h1>Purgatònic</h1><p id="versio"></p></div>
   <nav>
     <button id="obre-ajustos" class="pla" data-nomes="lliure manual programat">Ajustos</button>
     <button id="edita" class="pla" data-nomes="sequencia">Edita</button>
     <button id="obre-menu" class="pla" aria-label="Més opcions" aria-expanded="false" aria-controls="menu">⋮</button>
     <div id="menu" hidden>
-      <button id="importa-manual" data-nomes="manual">Importa un fitxer</button>
-      <button id="comparteix-manual" data-nomes="sequencia">Comparteix</button>
+      <button id="importa" data-nomes="manual programat">Importa un fitxer</button>
+      <button id="canvia-nom" data-nomes="programada">Canvia el nom</button>
+      <button id="comparteix" data-nomes="sequencia programada">Comparteix</button>
+      <button id="esborra-programat" data-nomes="programada">Esborra</button>
       <a href="https://forms.gle/HzsAWKgmMQtbmBd98" target="_blank" rel="noopener">Feedback pel desenvolupador</a>
       <button id="obre-quant">Quant a l'app</button>
     </div>
@@ -62,7 +64,7 @@
       <p>Una seqüència és una sèrie curta d'acords per a una obra (per exemple, 4 o 5 acords en sol major). Passes d'un a l'altre quan vols, amb un botó gros o amb un pedal de passar pàgines.</p>
       <p>Crea'n una amb «+ Seqüència nova».</p>
     </div>
-    <div id="manuals"></div>
+    <div id="manuals" class="targetes"></div>
   </main>
   <footer>
     <p class="avis" role="status" hidden></p>
@@ -96,18 +98,22 @@
 
 <div class="pantalla" id="programat" hidden>
   <main>
+    <div id="programats-buit" class="gris" hidden>
+      <p>Encara no tens cap seqüència.</p>
+      <p>Una seqüència programada és una sèrie d'acords, cadascun amb la seva durada, que l'app fa sonar sola seguint el tempo i el compàs, amb el metrònom.</p>
+      <p>Crea'n una amb «+ Seqüència nova».</p>
+    </div>
+    <div id="programats" class="targetes"></div>
+  </main>
+  <footer>
+    <p class="avis" role="status" hidden></p>
+    <button id="nova-programat" class="principal">+ Seqüència nova</button>
+  </footer>
+</div>
+
+<div class="pantalla" id="programada" hidden>
+  <main>
     <fieldset class="targeta" id="editor">
-      <h2 id="titol-programat"></h2>
-      <div class="fila tres">
-        <button id="obre-programat"></button>
-        <button id="nou-programat">Nova</button>
-        <button id="desa-programat">Desa</button>
-      </div>
-      <div class="fila dos junt">
-        <button id="comparteix-programat">Comparteix</button>
-        <button id="esborra-programat">Esborra</button>
-      </div>
-      <label>Nom <input id="p-nom" type="text" placeholder="Per exemple: Bach, preludi 1" autocomplete="off"></label>
       <div class="fila dos">
         <label>Compàs <select id="p-compas"></select></label>
         <label>Compassos d'entrada <select id="p-entrada"></select></label>
@@ -184,7 +190,7 @@
 
 <dialog id="dialeg-nova" aria-labelledby="nova-titol">
   <form method="dialog">
-    <h2 id="nova-titol">Seqüència nova</h2>
+    <h2 id="nova-titol"></h2>
     <input id="nom-nova" type="text" aria-label="Nom de la seqüència" placeholder="p. ex. Minuet en sol major" autocomplete="off">
     <div class="fila dos"><button type="button" class="tanca">Cancel·la</button><button class="principal">D'acord</button></div>
   </form>
@@ -208,14 +214,6 @@
     <label>Tipus d'acord <select id="acord-tipus"></select></label>
     <div class="fila dos"><button type="button" class="tanca">Cancel·la</button><button class="principal">D'acord</button></div>
   </form>
-</dialog>
-
-<dialog id="dialeg-obre" aria-labelledby="obre-titol">
-  <h2 id="obre-titol">Obre una seqüència</h2>
-  <p id="obre-buit" class="gris">Encara no n'hi ha cap de desada.</p>
-  <div id="obre-llista" class="opcions"></div>
-  <button id="importa-programat" class="ample">Importa un fitxer</button>
-  <button class="tanca">Tanca</button>
 </dialog>
 
 <dialog id="pregunta" aria-labelledby="pregunta-text">

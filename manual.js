@@ -5,21 +5,8 @@ let actual = null;                       // la seqüència oberta
 let index = 0;                           // el seu lloc a la llista desada
 let posicio = 0;                         // l'acord on som
 
-function pintaManuals() {
-  const totes = manuals.tot();
-  $('manuals-buit').hidden = totes.length > 0;
-  $('manuals').replaceChildren(...totes.map((s, i) => {
-    const b = document.createElement('button');
-    b.className = 'targeta';
-    const nom = document.createElement('strong');
-    nom.textContent = s.nom;
-    const acords = document.createElement('span');
-    acords.textContent = s.acords.map((a) => cataleg.nomSencer(a.nota, a.tipus)).join('  ·  ') || 'Sense acords';
-    b.append(nom, acords);
-    b.onclick = () => obreSequencia(i);
-    return b;
-  }));
-}
+const pintaManuals = () => pintaTargetes('manuals', manuals.tot(),
+  (acords) => acords.map((a) => cataleg.nomSencer(a.nota, a.tipus)).join('  ·  ') || 'Sense acords', obreSequencia);
 
 /** La seqüència que s'obre passa a ser la primera de la llista (la darrera feta servir, a dalt). */
 function obreSequencia(i) {
@@ -30,8 +17,7 @@ function obreSequencia(i) {
   posicio = 0;
   // Si ja sonava alguna cosa, continua sonant amb el primer acord de la seqüència.
   if (s.acords.length) canvia(s.acords[0]);
-  history.pushState({ sequencia: true }, '');
-  mostra('sequencia');
+  entra('sequencia', 'manual', s.nom);
   pintaRajoles();
 }
 
@@ -71,11 +57,9 @@ function ves(i) {
 }
 
 $('toca-sequencia').onclick = () => (sonant ? atura() : toca());
-$('importa-manual').onclick = importa;
 $('anterior').onclick = () => ves(posicio - 1);
 $('seguent').onclick = () => ves(posicio + 1);
 $('torna').onclick = () => history.back();
-$('comparteix-manual').onclick = () => comparteix('manual', actual);
 
 // ------------------------------------------------------------------- edició
 
@@ -90,16 +74,11 @@ function edita() {
 }
 $('edita').onclick = edita;
 
-$('nova').onclick = () => {
-  $('nom-nova').value = '';
-  $('dialeg-nova').showModal();
-};
-$('dialeg-nova').querySelector('form').onsubmit = () => {
-  const nom = $('nom-nova').value.trim() || 'Seqüència sense nom';
+$('nova').onclick = () => demanaNom('Seqüència nova', '', (nom) => {
   if (!manuals.desa([{ nom, acords: [] }, ...manuals.tot()])) return;
   obreSequencia(0);
   edita();
-};
+});
 
 function pintaEdicio() {
   const { acords } = feina;

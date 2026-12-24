@@ -1,6 +1,6 @@
 'use strict';
 // El que comparteixen tots els modes: ajustos, pestanyes, menús i diàlegs.
-const VERSIO = '0.11';
+const VERSIO = '0.12';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -43,7 +43,7 @@ function desa() {
 
 // --------------------------------------------------------------- pantalles
 
-// Els noms i les definicions, com a l'app (Modes.kt). La seqüència oberta de Manual és una pantalla a part.
+// Els noms i les definicions, com a l'app (Modes.kt). Una seqüència oberta és una pantalla a part: «sequencia» a Manual i «programada» a Programat.
 const MODES = {
   lliure: ['Lliure', 'El so es manté sonant: una nota, una quinta o un acord.'],
   manual: ['Manual', "Prepares una seqüència d'acords i passes al següent quan vols, amb el pedal o tocant la pantalla."],
@@ -53,7 +53,7 @@ let pantalla = 'lliure';
 
 function mostra(quina) {
   // El drone continua sonant entre Lliure i Manual; una seqüència programada, només al seu mode.
-  if (quina !== pantalla && (quina === 'programat' || sonant === 'sequencia')) atura();
+  if (quina !== pantalla && (quina === 'programada' || sonant === 'sequencia')) atura();
   pantalla = quina;
   document.body.dataset.pantalla = quina;
   for (const p of document.querySelectorAll('.pantalla')) p.hidden = p.id !== quina;
@@ -61,6 +61,7 @@ function mostra(quina) {
   for (const b of $('modes').children) b.setAttribute('aria-current', b.value === quina ? 'page' : 'false');
   $('definicio').textContent = MODES[quina]?.[1] ?? '';
   if (quina === 'manual') pintaManuals();
+  if (quina === 'programat') pintaProgramats();
   avisa('');
   scrollTo(0, 0);
 }
@@ -72,7 +73,10 @@ for (const [id, [nom]] of Object.entries(MODES)) {
   $('modes').append(b);
 }
 // «Enrere» surt de la seqüència oberta i torna a la llista.
-window.addEventListener('popstate', () => { if (pantalla === 'sequencia') mostra('manual'); });
+window.addEventListener('popstate', () => {
+  if (pantalla === 'sequencia') mostra('manual');
+  if (pantalla === 'programada') mostra('programat');
+});
 
 // ------------------------------------------------------------------- peces
 
@@ -96,6 +100,38 @@ function pregunta(text, siSi, boto = 'Esborra') {
   $('pregunta-si').textContent = boto;
   $('pregunta-si').onclick = () => { $('pregunta').close(); siSi(); };
   $('pregunta').showModal();
+}
+
+/** Demana el nom d'una seqüència, nova o no. */
+function demanaNom(titol, inicial, fet) {
+  $('nova-titol').textContent = titol;
+  $('nom-nova').value = inicial;
+  $('dialeg-nova').querySelector('form').onsubmit = () => fet($('nom-nova').value.trim() || 'Seqüència sense nom');
+  $('dialeg-nova').showModal();
+}
+
+/** La llista de seqüències de Manual o de Programat: una targeta per a cadascuna. */
+function pintaTargetes(pare, totes, detall, obre) {
+  $(`${pare}-buit`).hidden = totes.length > 0;
+  $(pare).replaceChildren(...totes.map((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'targeta';
+    const nom = document.createElement('strong');
+    nom.textContent = s.nom || 'Sense nom';
+    const acords = document.createElement('span');
+    acords.textContent = detall(s.acords);
+    b.append(nom, acords);
+    b.onclick = () => obre(i);
+    return b;
+  }));
+}
+
+/** Obre la pantalla d'una seqüència, amb el seu nom a dalt i «enrere» per tornar a la llista. */
+function entra(quina, mode, nom) {
+  history.pushState({ pantalla: quina }, '');
+  mostra(quina);
+  $('nom-sequencia').textContent = nom;
+  $('mode-sequencia').textContent = MODES[mode][0];
 }
 
 function menu(obert) {
