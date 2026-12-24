@@ -1,6 +1,6 @@
 'use strict';
 // El que comparteixen tots els modes: ajustos, pestanyes, menús i diàlegs.
-const VERSIO = '0.12';
+const VERSIO = '0.13';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 

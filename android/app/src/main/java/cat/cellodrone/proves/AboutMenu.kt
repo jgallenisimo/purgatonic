@@ -31,9 +31,26 @@ Instagram @jordigallensimo"""
 
     private const val ITEM_FEEDBACK = 2
 
-    fun create(menu: Menu) {
-        menu.add(Menu.NONE, ITEM_FEEDBACK, 1, "Feedback pel desenvolupador")
-        menu.add(Menu.NONE, ITEM_ABOUT, 2, "Quant a l'app")
+    private const val GROUP_APP = 1
+
+    /**
+     * Afegeix al final del menu ⋮ el que és de tota l'app (feedback i «Quant a l'app»), en gris i separat per una
+     * línia, i posa en negreta les opcions pròpies de la pantalla, que ja hi han de ser. Crideu-lo l'últim.
+     */
+    fun create(a: Activity, menu: Menu) {
+        for (i in 0 until menu.size()) {
+            val item = menu.getItem(i)
+            if (item.groupId == Menu.NONE && item.icon == null)
+                item.title = android.text.SpannableString(item.title).apply {
+                    setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, 0)
+                }
+        }
+        fun grey(t: String) = android.text.SpannableString(t).apply {
+            setSpan(android.text.style.ForegroundColorSpan(Celmat.muted(a)), 0, length, 0)
+        }
+        menu.add(GROUP_APP, ITEM_FEEDBACK, 100, grey("Feedback pel desenvolupador"))
+        menu.add(GROUP_APP, ITEM_ABOUT, 101, grey("Quant a l'app"))
+        menu.setGroupDividerEnabled(true)
     }
 
     fun handle(a: Activity, item: MenuItem): Boolean = when (item.itemId) {

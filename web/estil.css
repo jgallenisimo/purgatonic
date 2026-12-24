@@ -90,6 +90,10 @@ input[type=text], select {
   display: flex; align-items: center; width: 100%; min-height: 48px; padding: 4px 14px;
   font: 500 16px/1.2 Jost, system-ui, sans-serif; color: var(--tinta); background: none; border: 0; border-radius: 10px; text-decoration: none;
 }
+/* A dalt, en negreta, les opcions de la pantalla; a sota, en gris, les de tota l'app. */
+#menu a, #menu #obre-quant { color: var(--gris); }
+#menu [data-nomes] { font-weight: 700; }
+#menu hr { margin: 6px 14px; border: 0; border-top: 1px solid var(--linia); }
 #menu a:focus-visible { outline: 3px solid var(--accent); }
 .principal { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; background: var(--accent); color: var(--sobre-accent); border-color: transparent; }
 

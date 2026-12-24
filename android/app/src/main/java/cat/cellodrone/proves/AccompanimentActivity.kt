@@ -329,7 +329,7 @@ class AccompanimentActivity : Activity() {
         menu.add(android.view.Menu.NONE, MENU_RENAME, 0, "Canvia el nom")
         menu.add(android.view.Menu.NONE, MENU_SHARE, 1, "Comparteix")
         menu.add(android.view.Menu.NONE, MENU_DELETE, 2, "Esborra")
-        AboutMenu.create(menu); return true
+        AboutMenu.create(this, menu); return true
     }
 
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {

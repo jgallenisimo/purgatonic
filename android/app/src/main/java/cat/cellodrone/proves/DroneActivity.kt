@@ -41,7 +41,7 @@ abstract class DroneActivity : Activity() {
     /** Missatge curt per a l'usuari (a la franja de baix). */
     protected open fun showPrompt(text: String) {}
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean { AboutMenu.create(menu); return true }
+    override fun onCreateOptionsMenu(menu: Menu): Boolean { AboutMenu.create(this, menu); return true }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }

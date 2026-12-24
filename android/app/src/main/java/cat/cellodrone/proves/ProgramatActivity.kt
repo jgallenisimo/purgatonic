@@ -136,7 +136,7 @@ class ProgramatActivity : Activity() {
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
         Modes.addSettings(menu)
         menu.add(android.view.Menu.NONE, REQUEST_IMPORT, 0, "Importa un fitxer")
-        AboutMenu.create(menu); return true
+        AboutMenu.create(this, menu); return true
     }
 
     @Deprecated("API d'Activity sense AndroidX")
