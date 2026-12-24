@@ -137,7 +137,7 @@ dialog form > label select { margin-top: 4px; }
 #manuals { display: grid; gap: 10px; }
 #manuals button { display: grid; gap: 4px; padding: 14px 16px; text-align: left; font-weight: 400; }
 #manuals strong { font-size: 20px; font-weight: 600; }
-#manuals span { font-size: 14px; line-height: 1.4; color: var(--gris); }
+#manuals span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--gris); }
 #manuals-buit p + p { margin-top: 14px; }
 #lloc { min-height: 20px; font-size: 14px; }
 #afinacions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }

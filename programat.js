@@ -88,7 +88,8 @@ $('obre-programat').onclick = () => {
   $('obre-buit').hidden = totes.length > 0;
   $('obre-llista').replaceChildren(...totes.map((s) => {
     const b = document.createElement('button');
-    b.textContent = `${s.nom}  ·  ${s.compas}, ${s.acords.length === 1 ? '1 acord' : `${s.acords.length} acords`}, ${s.tempo}`;
+    b.textContent = s.nom;
+    b.setAttribute('aria-pressed', s.nom === seq.nom);
     b.onclick = () => { $('dialeg-obre').close(); obreProgramada(s); };
     return b;
   }));

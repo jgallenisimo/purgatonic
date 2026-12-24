@@ -1,6 +1,6 @@
 // Funciona sense connexió. Amb connexió mana sempre la versió publicada; si no n'hi ha, la guardada.
 const CAU = 'purgatonic';
-const FITXERS = ['./', 'estil.css', 'comu.js', 'audio.js', 'lliure.js', 'sequencies.js', 'manual.js', 'programat.js',
+const FITXERS = ['./', 'estil.css', 'comu.js', 'audio.js', 'lliure.js', 'sequencies.js', 'exemples.js', 'manual.js', 'programat.js',
   'app.js', 'so.js', 'nucli.js', 'jost.ttf', 'manifest.webmanifest',
   'icones/icona.svg', 'icones/icona-180.png', 'icones/icona-192.png', 'icones/icona-512.png'];
 
