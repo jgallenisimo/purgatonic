@@ -2,6 +2,7 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Purgatònic per al teu mòbil</title>
 <meta name="description" content="Drone d'acords per afinar. Per a Android i per a iPhone, gratuït.">
@@ -37,9 +38,6 @@
     </ol>
   </section>
 </main>
-<script>
-  // El mòbil de qui obre la pàgina, primer.
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('main').insertBefore(document.getElementById('iphone'), document.getElementById('android'));
-</script>
+<script src="instala.js"></script>
 </body>
 </html>

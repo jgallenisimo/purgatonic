@@ -1,6 +1,6 @@
 'use strict';
 // El que comparteixen tots els modes: ajustos, pestanyes, menús i diàlegs.
-const VERSIO = '0.9';
+const VERSIO = '0.10';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -91,8 +91,9 @@ function omple(select, opcions) {
   select.replaceChildren(...opcions.map(([valor, text]) => new Option(text, valor)));
 }
 
-function pregunta(text, siSi) {
+function pregunta(text, siSi, boto = 'Esborra') {
   $('pregunta-text').textContent = text;
+  $('pregunta-si').textContent = boto;
   $('pregunta-si').onclick = () => { $('pregunta').close(); siSi(); };
   $('pregunta').showModal();
 }

@@ -4,6 +4,8 @@
 const SILENCI = 'silenci';
 const TEMPO = { min: 20, max: 300 };
 const LAS = [440, 441, 442];
+// Límits dels fitxers que arriben de fora: les mateixes xifres que l'app (Imports.kt).
+const LIMITS = { octets: 256 * 1024, acords: 200, temps: 999, nom: 80 };
 const enter = (v, sino) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.trunc(Number(v)) : sino);
 const entre = (v, min, max) => Math.min(max, Math.max(min, v));
 const nota = (v) => entre(enter(v, 0), 0, 11);
@@ -33,7 +35,7 @@ function programat(j) {
     acords: llista(j.acords).map((a) => ({
       nota: nota(a.nota),
       tipus: cataleg.tipus.includes(a.tipus) ? a.tipus : SILENCI,
-      temps: Math.max(1, enter(a.temps, 4)),
+      temps: entre(enter(a.temps, 4), 1, LIMITS.temps),
     })),
   };
 }
@@ -101,19 +103,28 @@ async function comparteix(mode, s) {
   avisa(`S'ha baixat «${fitxer.name}». Envia aquest fitxer a qui vulguis: s'obre a l'app i a la web.`, 10);
 }
 
-/** Tria un fitxer, desa la seqüència que hi ha i l'obre al seu mode, sigui quina sigui la pantalla on som. */
+/** Nom d'un fitxer importat: una sola línia, sense caràcters invisibles i no gaire llarg. */
+const nomNet = (nom) => nom.replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, LIMITS.nom).trim();
+
+/** Tria un fitxer, pregunta, desa la seqüència que hi ha i l'obre al seu mode, sigui quina sigui la pantalla on som. */
 $('fitxer').onchange = async () => {
   const [fitxer] = $('fitxer').files;
   $('fitxer').value = '';                  // perquè es pugui tornar a triar el mateix
-  const llegit = fitxer && descodifica(await fitxer.text().catch(() => ''));
   if (!fitxer) return;
+  if (fitxer.size > LIMITS.octets) { avisa('Aquest fitxer és massa gran per ser una seqüència.', 6); return; }
+  const llegit = descodifica(await fitxer.text().catch(() => ''));
   if (!llegit) { avisa('Aquest fitxer no és una seqüència de Purgatònic.', 6); return; }
   const { mode, seq } = llegit;
-  const desades = mode === 'manual' ? manuals : programats;
-  const totes = desades.tot();
-  seq.nom = nomLliure(seq.nom.trim() || 'Importada', totes.map((s) => s.nom));
-  if (!desades.desa([seq, ...totes])) return;
-  if (mode === 'manual') { mostra('manual'); obreSequencia(0); } else { mostra('programat'); obreProgramada(seq); }
-  avisa(`Importada i desada: ${seq.nom}`, 5);
+  const quants = seq.acords.length;
+  if (quants > LIMITS.acords) { avisa(`Aquesta seqüència té massa acords (${quants}). El màxim és ${LIMITS.acords}.`, 6); return; }
+  seq.nom = nomNet(seq.nom) || 'Importada';
+  pregunta(`Vols importar «${seq.nom}»? ${quants === 1 ? '1 acord' : `${quants} acords`}, mode ${MODES[mode][0]}.`, () => {
+    const desades = mode === 'manual' ? manuals : programats;
+    const totes = desades.tot();
+    seq.nom = nomLliure(seq.nom, totes.map((s) => s.nom));
+    if (!desades.desa([seq, ...totes])) return;
+    if (mode === 'manual') { mostra('manual'); obreSequencia(0); } else { mostra('programat'); obreProgramada(seq); }
+    avisa(`Importada i desada: ${seq.nom}`, 5);
+  }, 'Importa');
 };
 const importa = () => $('fitxer').click();
