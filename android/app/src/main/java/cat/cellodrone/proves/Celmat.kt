@@ -48,6 +48,13 @@ object Celmat {
         v.setPadding(p, p / 2, p, p)
     }
 
+    /** Fila d'un acord a Programat: targeta blanca; la que sona, de color taronja suau amb la vora taronja. */
+    fun stepRow(v: View, sounding: Boolean) {
+        val c = v.context
+        v.background = if (sounding) shape(c, accentSoft(c), accent(c), 12f)
+            else shape(c, c.getColor(R.color.celmat_card), c.getColor(R.color.celmat_line), 12f)
+    }
+
     /** Franja fixa de baix: color de panell amb una línia a dalt. */
     fun bottomPanel(v: View) {
         val c = v.context

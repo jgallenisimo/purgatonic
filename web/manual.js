@@ -34,8 +34,16 @@ function pintaRajoles() {
   pintaSequencia();
 }
 
+// A dalt, el que sonarà: tocar-ne un desplega les seves opcions.
+desplegable($('m-afinacio'), AFINACIONS, (natural) => canvia({ natural }));
+desplegable($('m-timbre'), SONS, (timbre) => canvia({ timbre }));
+desplegable($('m-la'), [440, 441, 442].map((v) => [v, v]), (la) => canvia({ la }));
+
 function pintaSequencia() {
   if (!actual) return;
+  $('m-afinacio').value = ajustos.natural;
+  $('m-timbre').value = ajustos.timbre;
+  $('m-la').value = ajustos.la;
   const { acords } = actual;
   const n = acords.length;
   const nom = (a) => cataleg.nomSencer(a.nota, a.tipus);
@@ -64,7 +72,6 @@ $('torna').onclick = () => history.back();
 // ------------------------------------------------------------------- edició
 
 let feina = null;                        // la còpia que s'edita, fins que es prem «Desa»
-let editant = -1;                        // l'acord que es canvia, o -1 si se n'afegeix un
 
 function edita() {
   feina = structuredClone(actual);
@@ -106,22 +113,25 @@ function pintaEdicio() {
   }));
 }
 
-function triaAcord(i) {
-  editant = i;
-  const inicial = feina.acords[i] ?? feina.acords.at(-1) ?? ajustos;
-  $('acord-titol').textContent = i < 0 ? 'Afegeix un acord' : `Canvia l'acord ${i + 1}`;
+/** Demana una nota i un tipus d'acord. Manual i Programat fan servir el mateix diàleg; el silenci, només Programat. */
+function demanaAcord(titol, inicial, ambSilenci, fet) {
+  $('acord-titol').textContent = titol;
+  omple($('acord-tipus'), [...cataleg.tipus.map((codi) => [codi, cataleg.etiqueta(codi)]), ...(ambSilenci ? [[SILENCI, SILENCI]] : [])]);
   $('acord-nota').value = inicial.nota;
   $('acord-tipus').value = inicial.tipus;
+  $('dialeg-acord').querySelector('form').onsubmit = () => fet({ nota: Number($('acord-nota').value), tipus: $('acord-tipus').value });
   $('dialeg-acord').showModal();
 }
 omple($('acord-nota'), cataleg.notes.map((nom, i) => [i, nom]));
-omple($('acord-tipus'), cataleg.tipus.map((codi) => [codi, cataleg.etiqueta(codi)]));
+
+/** i: l'acord que es canvia, o -1 si se n'afegeix un. */
+function triaAcord(i) {
+  demanaAcord(i < 0 ? 'Afegeix un acord' : `Canvia l'acord ${i + 1}`, feina.acords[i] ?? feina.acords.at(-1) ?? ajustos, false, (acord) => {
+    if (i < 0) feina.acords.push(acord); else feina.acords[i] = acord;
+    pintaEdicio();
+  });
+}
 $('afegeix-manual').onclick = () => triaAcord(-1);
-$('dialeg-acord').querySelector('form').onsubmit = () => {
-  const acord = { nota: Number($('acord-nota').value), tipus: $('acord-tipus').value };
-  if (editant < 0) feina.acords.push(acord); else feina.acords[editant] = acord;
-  pintaEdicio();
-};
 
 $('edicio').querySelector('form').onsubmit = () => {
   feina.nom = $('nom-edicio').value.trim() || 'Seqüència sense nom';

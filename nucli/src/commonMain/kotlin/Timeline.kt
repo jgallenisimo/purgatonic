@@ -28,6 +28,9 @@ class Timeline(steps: List<Step>, val meter: Meter, countInBars: Int, val loop: 
 
     val metronomeOnly get() = totalBeats == 0
 
+    /** Temps que dura aquest pas (0 si no n'hi ha cap). */
+    fun stepBeats(step: Int) = beats.getOrElse(step) { 0 }
+
     /** Temps dins la seqüència (sense l'entrada, i dins del bucle), o null si ha acabat o som a l'entrada. */
     fun songBeat(beat: Int): Int? {
         if (metronomeOnly) return beat

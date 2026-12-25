@@ -17,7 +17,7 @@ class ExamplesTest {
     @Test fun primeraVegada() {
         val mine = Session("La meva", mutableListOf(Chord(2, Chords.byCode("m"))))
         val s = mutableListOf(mine); val a = mutableListOf<Accompaniment>()
-        Examples.upgrade(0, s, a, true, 442.0, Width.WIDE)
+        Examples.upgrade(0, s, a, true, 442.0)
         assertEquals(listOf("La meva", "Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne"), s.map { it.name })
         assertEquals(listOf("Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne"), a.map { it.name })
     }
@@ -27,7 +27,7 @@ class ExamplesTest {
         val mine = Accompaniment(name = "Haydn · Concert per a violoncel núm. 1 en Do (c. 1-4)", tempo = 100,
             steps = mutableListOf(Step(0, Chords.byCode("M"), 4)))
         a.add(mine)                                  // un Haydn canviat per l'usuari no s'esborra
-        Examples.upgrade(1, s, a, true, 442.0, Width.WIDE)
+        Examples.upgrade(1, s, a, true, 442.0)
         assertEquals(listOf("Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne"), s.map { it.name })
         assertEquals(listOf("Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne", mine.name), a.map { it.name })
     }

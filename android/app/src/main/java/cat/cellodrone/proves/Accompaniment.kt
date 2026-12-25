@@ -30,13 +30,13 @@ data class Accompaniment(
     var click: Boolean = true,
     var natural: Boolean = false,
     var a4: Double = 440.0,
-    var width: Width = Width.WIDE,
     val steps: MutableList<Step> = mutableListOf(),
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("nom", name).put("compas", meter.label).put("tempo", tempo).put("entrada", countInBars)
         .put("bucle", loop).put("clic", click).put("mode", if (natural) "natural" else "temperat")
-        .put("a4", a4).put("amplitud", width.code)
+        .put("a4", a4)
+        .put("amplitud", "ampli")     // sempre ample; el camp es queda perquè les versions anteriors i la web l'entenguin
         .put("acords", JSONArray().apply {
             steps.forEach { put(JSONObject().put("nota", it.root).put("tipus", it.type?.code ?: SILENCE).put("temps", it.beats)) }
         })
@@ -56,7 +56,6 @@ data class Accompaniment(
             click = j.optBoolean("clic", true),
             natural = j.optString("mode") == "natural",
             a4 = j.optDouble("a4", 440.0).takeIf { it in LA } ?: 440.0,
-            width = Width.entries.firstOrNull { it.code == j.optString("amplitud") } ?: Width.WIDE,
             steps = j.optJSONArray("acords").let { arr ->
                 MutableList(arr?.length() ?: 0) { i ->
                     val s = arr!!.getJSONObject(i)
@@ -116,6 +115,9 @@ class Timeline(steps: List<Step>, val meter: Meter, countInBars: Int, val loop: 
     private val starts = beats.runningFold(0) { a, b -> a + b }
 
     val metronomeOnly get() = totalBeats == 0
+
+    /** Temps que dura aquest pas (0 si no n'hi ha cap). */
+    fun stepBeats(step: Int) = beats.getOrElse(step) { 0 }
 
     /** Temps dins l'acompanyament (sense l'entrada, i dins del bucle), o null si ha acabat o som a l'entrada. */
     fun songBeat(beat: Long): Long? {

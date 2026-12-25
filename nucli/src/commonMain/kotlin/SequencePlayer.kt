@@ -8,16 +8,22 @@ import kotlin.math.sin
 /**
  * Toca una seqüència programada (o només el clic, com a metrònom) amb precisió de mostra, per blocs
  * i sense dependre de cap plataforma. El tempo es pot canviar mentre sona, sense salts.
- * Cada canvi d'acord fa una fosa encadenada de 50 ms; l'afinació no depèn del tempo.
+ * Cada canvi d'acord fa una fosa encadenada, més curta si l'acord dura poc; l'afinació no depèn del tempo.
  *
- * partials[i] = parcials del pas i (null = silenci).
+ * sounds[i] = so del pas i (null = silenci).
  */
 class SequencePlayer(
     private val sampleRate: Int,
     val timeline: Timeline,
-    private val partials: List<List<Partial>?>,
+    private val sounds: List<Sound?>,
     private val clickOn: Boolean,
 ) {
+    private companion object {
+        const val END_S = 0.6
+        /** En aturar-la a mig sonar s'apaga de pressa. */
+        const val STOP_S = 0.1
+    }
+
     var tempo = 80.0
     /** Guanys (vegeu Loudness.gain), no posicions del lliscador. */
     var chordVolume = 0.0
@@ -38,30 +44,34 @@ class SequencePlayer(
     private var click: DoubleArray? = null
     private var clickIdx = 0
     private val limiter = Limiter(sampleRate)
-    private var mix = DoubleArray(0)
+
+    /** El bloc que ha omplert render(), entre -1 i 1. Es reutilitza. */
+    var left = DoubleArray(0); private set
+    var right = DoubleArray(0); private set
 
     private val clickAccent = clickWave(1760.0, 1.0)
     private val clickSecondary = clickWave(1320.0, 0.75)
     private val clickNormal = clickWave(1100.0, 0.6)
 
-    /** Atura la seqüència: l'acord s'apaga amb la fosa de sempre. */
-    fun stop() {
+    fun stop() = end(STOP_S)
+
+    private fun end(seconds: Double) {
         if (ending) return
-        release()
+        release(seconds)
         step = -1
         ending = true
-        tail = sampleRate / 5
+        tail = ((seconds + 0.15) * sampleRate).toInt()
     }
 
-    /** Omple els primers `frames` valors del bloc que torna, entre -1 i 1. El bloc es reutilitza. */
-    fun render(frames: Int): DoubleArray {
-        if (mix.size < frames) mix = DoubleArray(frames)
-        mix.fill(0.0, 0, frames)
+    /** Omple els primers `frames` valors de left i right. */
+    fun render(frames: Int) {
+        if (left.size < frames) { left = DoubleArray(frames); right = DoubleArray(frames) }
+        left.fill(0.0, 0, frames); right.fill(0.0, 0, frames)
         var seg = 0                               // els acords es mesclen per trossos: cada canvi cau a la mostra exacta
         fun flush(upTo: Int) {
             if (upTo <= seg) return
-            current?.mix(mix, upTo - seg, seg)
-            for (v in fading) v.mix(mix, upTo - seg, seg)
+            current?.mix(left, right, upTo - seg, seg)
+            for (v in fading) v.mix(left, right, upTo - seg, seg)
             seg = upTo
         }
         for (i in 0 until frames) {
@@ -69,31 +79,30 @@ class SequencePlayer(
                 val b = floor(pos).toInt()
                 if (b != beat) {
                     flush(i)
-                    if (timeline.finished(b)) stop() else startBeat(b)
+                    if (timeline.finished(b)) end(END_S) else startBeat(b)
                 }
                 pos += tempo / 60.0 / sampleRate
             }
             click?.let { c ->
-                mix[i] += c[clickIdx] * clickVolume
+                val x = c[clickIdx] * clickVolume
+                left[i] += x; right[i] += x
                 if (++clickIdx >= c.size) click = null
             }
         }
         flush(frames)
         if (ending) tail -= frames
         fading.removeAll { it.silent }
-        limiter.process(mix, 0, frames)
-        for (i in 0 until frames) mix[i] = mix[i].coerceIn(-1.0, 1.0)
-        return mix
+        limiter.process(left, right, frames)
     }
 
     private fun startBeat(b: Int) {
         val s = timeline.stepAt(b)
         // Cada pas nou torna a atacar l'acord, encara que sigui el mateix (bucle d'un sol acord).
         if (s != step || (s >= 0 && timeline.isStepStart(b))) {
-            release()
-            current = (if (s >= 0) partials[s] else null)?.let { p ->
-                DroneVoice(p, sampleRate, seed = s.toLong() + 1).also { it.targetGain = chordVolume }
-            }
+            // El 15 % del que dura l'acord, entre 0,05 i 0,3 s, perquè els acords curts caiguin a temps.
+            val fade = (0.15 * timeline.stepBeats(s) * 60.0 / tempo).coerceIn(0.05, DroneVoice.CHANGE_S)
+            release(fade)
+            current = (if (s >= 0) sounds[s] else null)?.let { DroneVoice(it, sampleRate, chordVolume, fade, seed = s.toLong() + 1) }
         }
         step = s
         if (clickOn || timeline.inCountIn(b)) {
@@ -103,8 +112,8 @@ class SequencePlayer(
         beat = b
     }
 
-    private fun release() {
-        current?.let { it.targetGain = 0.0; fading += it }
+    private fun release(seconds: Double) {
+        current?.let { it.release(seconds); fading += it }
         current = null
     }
 

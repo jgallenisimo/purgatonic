@@ -29,9 +29,9 @@ const senseRepetir = (acords) => acords.filter((a, i) => i === 0 || a.nota !== a
     const afegeix = (clau, desades, llegeix) => localStorage.setItem(clau, JSON.stringify(
       [...desades, ...noves.filter((e) => !desades.some((s) => s.nom === e.nom)).map(llegeix)]));
     afegeix('purgatonic-manual', manuals.tot(), (e) => manual({ nom: e.nom, acords: senseRepetir(e.acords) }));
-    // Amb l'afinació, el La i l'amplitud que ja es fan servir.
+    // Amb l'afinació i el La que ja es fan servir.
     afegeix('purgatonic-programat', programats.tot(), (e) => programat({
-      ...e, mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la, amplitud: ajustos.amplitud,
+      ...e, mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la,
     }));
     localStorage.setItem(CLAU_EXEMPLES, VERSIO_EXEMPLES);
   } catch { /* sense emmagatzematge: sense exemples */ }

@@ -69,8 +69,8 @@ object Examples {
     fun chordsOf(e: Example): MutableList<Chord> = e.steps.mapNotNull { st -> st.type?.let { Chord(st.root, it) } }
         .fold(mutableListOf()) { acc, c -> if (acc.lastOrNull() != c) acc.add(c); acc }
 
-    /** Afegeix les que falten. natural/a4/width: els que fa servir l'app (els de per defecte la primera vegada). */
-    fun install(c: Context, natural: Boolean, a4: Double, width: Width) {
+    /** Afegeix les que falten. natural/a4: els que fa servir l'app (els de per defecte la primera vegada). */
+    fun install(c: Context, natural: Boolean, a4: Double) {
         val prefs = c.getSharedPreferences("ajustos", Context.MODE_PRIVATE)
         val done = prefs.getInt(PREF, 0)
         if (done >= VERSION) return
@@ -79,7 +79,7 @@ object Examples {
             val sessions = manual.load()
             val auto = AccompanimentStore(File(c.filesDir, "acompanyaments.json"))
             val accs = auto.load()
-            upgrade(done, sessions, accs, natural, a4, width)
+            upgrade(done, sessions, accs, natural, a4)
             manual.save(sessions); auto.save(accs)
             prefs.edit().putInt(PREF, VERSION).apply()
         }
@@ -87,13 +87,13 @@ object Examples {
 
     /** Sense fitxers, per a les proves: deixa les dues llistes com han de quedar després d'instal·lar. */
     fun upgrade(done: Int, sessions: MutableList<Session>, accs: MutableList<Accompaniment>,
-                natural: Boolean, a4: Double, width: Width) {
+                natural: Boolean, a4: Double) {
         if (done == 1) migrateFrom1(sessions, accs)
         ALL.filter { it.since > done }.forEach { e ->
             if (sessions.none { it.name == e.name }) sessions.add(Session(e.name, chordsOf(e)))
             if (accs.none { it.name == e.name })
                 accs.add(Accompaniment(name = e.name, meter = e.meter, tempo = e.tempo, natural = natural, a4 = a4,
-                    width = width, steps = e.steps.toMutableList()))
+                    steps = e.steps.toMutableList()))
         }
     }
 

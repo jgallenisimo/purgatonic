@@ -12,6 +12,8 @@ object Cataleg {
     fun titol(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).title()
     /** El nom sencer: «Sol major», «Re setena». */
     fun nomSencer(nota: Int, tipus: String): String = Chord(nota, Chords.byCode(tipus)).label.replaceFirstChar { it.uppercase() }
+    val sons: Array<String> = Timbre.entries.map { it.code }.toTypedArray()
+    fun nomSo(so: String): String = Timbre.byCode(so).label
     val compassos: Array<String> = Meter.entries.map { it.label }.toTypedArray()
     fun temps(compas: String): Int = Meter.entries.first { it.label == compas }.beats
 }
@@ -30,28 +32,30 @@ class DroneWeb(sampleRate: Int) {
 
     val callat: Boolean get() = player.silent
 
-    fun so(nota: Int, tipus: String, natural: Boolean, la: Double, amplitud: String) {
-        val width = Width.entries.first { it.code == amplitud }
-        player.setSound(DroneDesign.chordPartials(Chord(nota, Chords.byCode(tipus)), natural, la, width))
+    fun so(nota: Int, tipus: String, natural: Boolean, la: Double, timbre: String) {
+        player.setSound(DroneDesign.sound(Chord(nota, Chords.byCode(tipus)), natural, la, Timbre.byCode(timbre)))
     }
 
     fun volum(v: Double) = player.setVolume(v)
     fun toca() = player.start()
     fun atura() = player.stop()
-    fun bloc(mostres: Int): DoubleArray = player.render(mostres)
+    /** Calcula el bloc següent, que queda a esquerra i dreta. */
+    fun bloc(mostres: Int) = player.render(mostres)
+    val esquerra: DoubleArray get() = player.left
+    val dreta: DoubleArray get() = player.right
 }
 
 /** Una seqüència programada, o només el metrònom si no s'hi afegeix cap pas, per al fil d'àudio. */
 class SequenciaWeb(
-    private val sampleRate: Int, private val natural: Boolean, private val la: Double, amplitud: String,
+    private val sampleRate: Int, private val natural: Boolean, private val la: Double, timbre: String,
     private val compas: String, private val entrada: Int, private val bucle: Boolean, private val clic: Boolean,
 ) {
-    private val width = Width.entries.first { it.code == amplitud }
+    private val timbre = Timbre.byCode(timbre)
     private val steps = ArrayList<Step>()
     private val player by lazy {
         SequencePlayer(
             sampleRate, Timeline(steps, Meter.entries.first { it.label == compas }, entrada, bucle),
-            steps.map { s -> s.type?.let { DroneDesign.chordPartials(Chord(s.root, it), natural, la, width) } }, clic,
+            steps.map { s -> s.type?.let { DroneDesign.sound(Chord(s.root, it), natural, la, this.timbre) } }, clic,
         )
     }
 
@@ -61,7 +65,10 @@ class SequenciaWeb(
     fun tempo(v: Double) { player.tempo = v }
     fun volums(acords: Double, clic: Double) { player.chordVolume = acords; player.clickVolume = clic }
     fun atura() = player.stop()
-    fun bloc(mostres: Int): DoubleArray = player.render(mostres)
+    /** Calcula el bloc següent, que queda a esquerra i dreta. */
+    fun bloc(mostres: Int) = player.render(mostres)
+    val esquerra: DoubleArray get() = player.left
+    val dreta: DoubleArray get() = player.right
 
     val acabat: Boolean get() = player.finished
     /** Temps des del principi, comptant l'entrada; -1 abans de començar. */

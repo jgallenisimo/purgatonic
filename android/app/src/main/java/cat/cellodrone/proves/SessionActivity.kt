@@ -44,8 +44,9 @@ class SessionActivity : DroneActivity() {
     private lateinit var info: TextView
     private lateinit var hint: TextView
     private lateinit var tiles: LinearLayout
-    private lateinit var tuningButtons: List<Button>
-    private lateinit var laButtons: List<Button>
+    private lateinit var tuning: OptionButton<Boolean>
+    private lateinit var timbre: OptionButton<Timbre>
+    private lateinit var la: OptionButton<Double>
     private lateinit var footnote: TextView
     private val tileButtons = mutableListOf<Button>()
     private lateinit var nowName: TextView
@@ -78,17 +79,11 @@ class SessionActivity : DroneActivity() {
         top.addView(hint)
         content.addView(top, lp(MATCH, WRAP))
 
-        // Afinació i La sense sortir de la seqüència (els mateixos que a la resta de l'app)
-        tuningButtons = listOf(false, true).map { n -> choice(if (n) "NATURAL" else "TEMPERADA") { Drone.setTuning(n) } }
-        laButtons = listOf(440.0, 441.0, 442.0).map { v -> choice("${v.toInt()}") { Drone.setA4(v) } }
-        // Amb la lletra del sistema gran, el text s'encongeix per cabre en una línia (no es parteix «TEMPERADA»).
-        (tuningButtons + laButtons).forEach {
-            it.maxLines = 1
-            it.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        }
-        val tune = horizontal()
-        tune.addView(row(tuningButtons, 42), lp(0, WRAP, 1.25f).apply { rightMargin = px(10) })
-        tune.addView(row(laButtons, 42, 4), lp(0, WRAP, 1f))
+        // El que sonarà: afinació, tipus de so i La (els mateixos que a la resta de l'app). Cada botó obre les seves opcions.
+        tuning = OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { Drone.natural }) { Drone.setTuning(it) }
+        timbre = OptionButton(this, "Tipus de so", Timbre.entries, { it.label }, { Drone.timbre }) { Drone.setTimbre(it) }
+        la = OptionButton(this, "La", Accompaniment.LA, { "${it.toInt()}" }, { Drone.a4 }) { Drone.setA4(it) }
+        val tune = row(listOf(tuning, timbre, la), 48)
         content.addView(tune, lp(MATCH, WRAP).apply { topMargin = px(8) })
 
         tiles = vertical()
@@ -166,8 +161,7 @@ class SessionActivity : DroneActivity() {
         actionBar?.subtitle = Modes.NAMES[Modes.MANUAL]
         val n = session.chords.size
         info.text = if (n == 0) "" else "${pos + 1} de $n"
-        tuningButtons.forEachIndexed { i, b -> mark(b, (i == 1) == Drone.natural) }
-        laButtons.forEachIndexed { i, b -> mark(b, Drone.a4.toInt() == 440 + i) }
+        tuning.refresh(); timbre.refresh(); la.refresh()
         val pedal = resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
         hint.text = listOfNotNull(
             if (pedal) "Pedal ✓" else null,

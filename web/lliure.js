@@ -1,7 +1,7 @@
 'use strict';
 // Mode Lliure: una nota, una quinta o un acord que es manté. Manual fa sonar el mateix drone.
 
-const so = () => ({ nota: ajustos.nota, tipus: ajustos.tipus, natural: ajustos.natural, la: ajustos.la, amplitud: ajustos.amplitud });
+const so = () => ({ nota: ajustos.nota, tipus: ajustos.tipus, natural: ajustos.natural, la: ajustos.la, timbre: ajustos.timbre });
 
 function toca() {
   engega('drone', () => ({ so: so(), volum: Volum.guany(ajustos.posicio) }), () => {}, pinta);
@@ -33,22 +33,21 @@ function boto(pare, text, triat, accio) {
   return b;
 }
 
-for (const pare of ['afinacio', 'afinacio-manual']) for (const n of [false, true]) boto(pare, n ? 'NATURAL' : 'TEMPERADA', () => ajustos.natural === n, () => canvia({ natural: n }));
+for (const n of [false, true]) boto('afinacio', n ? 'NATURAL' : 'TEMPERADA', () => ajustos.natural === n, () => canvia({ natural: n }));
 cataleg.notes.forEach((nom, i) => boto('notes', nom, () => ajustos.nota === i, () => tria({ nota: i })));
 for (const [codi, nom] of SOLS) boto('sols', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
 for (const [codi, nom] of HABITUALS) boto('tipus', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
 const altre = boto('tipus', '', () => ajustos.tipus === ajustos.altre, () => tria({ tipus: ajustos.altre }));
 boto('tipus', 'Més…', null, () => $('tots').showModal());
 for (const codi of cataleg.tipus) boto('llista', cataleg.etiqueta(codi), () => ajustos.tipus === codi, () => { $('tots').close(); tria({ tipus: codi }); });
-for (const pare of ['la', 'la-manual']) for (const la of [440, 441, 442]) boto(pare, String(la), () => ajustos.la === la, () => canvia({ la }));
-boto('amplitud', 'Estret · 1 octava', () => ajustos.amplitud === 'estret', () => canvia({ amplitud: 'estret' }));
-boto('amplitud', 'Ample · 5 octaves', () => ajustos.amplitud === 'ampli', () => canvia({ amplitud: 'ampli' }));
+for (const la of [440, 441, 442]) boto('la', String(la), () => ajustos.la === la, () => canvia({ la }));
+for (const [timbre, nom] of SONS) boto('timbre', nom, () => ajustos.timbre === timbre, () => canvia({ timbre }));
 
 function pinta() {
   const titol = cataleg.titol(ajustos.nota, ajustos.tipus);
   $('acord').textContent = titol;
   $('acord').classList.toggle('llarg', titol.length > 11);
-  $('resum').textContent = `${ajustos.natural ? 'NATURAL' : 'TEMPERADA'} · La ${ajustos.la} Hz · ${ajustos.amplitud === 'ampli' ? 'Ample' : 'Estret'}`;
+  $('resum').textContent = `${ajustos.natural ? 'NATURAL' : 'TEMPERADA'} · La ${ajustos.la} Hz · ${cataleg.nomSo(ajustos.timbre)}`;
   $('estat').textContent = sonant ? 'SONANT' : 'ATURAT';
   document.body.classList.toggle('sonant', sonant);
   $('toca').textContent = sonant ? 'Atura' : 'Toca';

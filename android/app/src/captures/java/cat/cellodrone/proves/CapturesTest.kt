@@ -40,12 +40,13 @@ class CapturesTest {
     private fun all(suffix: String) {
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         sessions(main)
-        Drone.select(Chord(2, Chords.byCode("m"))); Drone.setTuning(true); Drone.setA4(442.0)
+        Drone.select(Chord(2, Chords.byCode("m"))); Drone.setTuning(true); Drone.setA4(442.0); Drone.setTimbre(Timbre.WARM)
         shoot(main, "tocar$suffix")
         shoot(Robolectric.buildActivity(SessionsActivity::class.java).setup().get(), "sessions$suffix")
         val s = Robolectric.buildActivity(SessionActivity::class.java,
             Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
         shoot(s, "sessio$suffix")
+        Drone.setTuning(false); org.robolectric.shadows.ShadowLooper.idleMainLooper(); shoot(s, "sessio-temperada$suffix"); Drone.setTuning(true)
         shoot(Robolectric.buildActivity(SettingsActivity::class.java).setup().get(), "ajustos$suffix")
         shoot(Robolectric.buildActivity(ProgramatActivity::class.java).setup().get(), "programat-llista$suffix")
         shoot(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat$suffix", 5200)
@@ -54,7 +55,7 @@ class CapturesTest {
     /** Les seqüències d'exemple, tal com les troba algú que instal·la l'app per primera vegada. */
     @Test fun exemples() {
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        Examples.install(main, true, 442.0, Width.WIDE)
+        Examples.install(main, true, 442.0)
         shoot(Robolectric.buildActivity(SessionsActivity::class.java).setup().get(), "exemples-manual")
         val store = AccompanimentStore(File(main.filesDir, "acompanyaments.json"))
         Examples.ALL.indices.forEach { i ->
@@ -68,6 +69,42 @@ class CapturesTest {
 
     @Config(qualifiers = "+night")
     @Test fun fosc() = all("-fosc")
+
+    /** Programat com al mòbil de Jordi (uns 357 dp d'ample, lletra gran), parat i tocant. */
+    private fun programmed(suffix: String) {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.2f)
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        AccompanimentStore(File(main.filesDir, "acompanyaments.json")).save(listOf(Accompaniment(name = "Bach · Preludi de la Suite 1", tempo = 66,
+            natural = true, a4 = 442.0, steps = mutableListOf(Step(7, Chords.byCode("M"), 4), Step(2, Chords.byCode("m7(b5)"), 12), Step(0, null, 1), Step(3, Chords.byCode("buit"), 4)))))
+        val a = Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get()
+        fun buttons(v: View): List<android.widget.Button> = when (v) {
+            is android.widget.Button -> listOf(v)
+            is android.view.ViewGroup -> (0 until v.childCount).flatMap { buttons(v.getChildAt(it)) }
+            else -> emptyList()
+        }
+        fun shot(name: String) {
+            val w = (357 * a.resources.displayMetrics.density).toInt(); val h = (770 * a.resources.displayMetrics.density).toInt()
+            val root: View = a.window.decorView
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); root.layout(0, 0, w, h)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
+            File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        shot("jordi-programat$suffix")
+        buttons(a.window.decorView).first { it.text == "✓ Clic" }.performClick()
+        check(buttons(a.window.decorView).any { it.text == "Clic" })
+        buttons(a.window.decorView).first { it.text.startsWith("Entrada") }.performClick()
+        val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+        org.robolectric.Shadows.shadowOf(menu).onMenuItemClickListener.onMenuItemClick(menu.menu.getItem(0))
+        check(buttons(a.window.decorView).any { it.text == "Entrada: 0 ▾" })
+        buttons(a.window.decorView).first { it.text == "Tocar" }.performClick()
+        for (i in 0 until 40) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        shot("previ"); org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.MILLISECONDS)
+        shot("jordi-programat-tocant$suffix")
+        buttons(a.window.decorView).first { it.text == "Aturar" }.performClick()
+        a.finish()
+    }
+    @Test @Config(qualifiers = "w357dp-h770dp-xxhdpi", shadows = [CapturingTrack::class]) fun programat() = programmed("-clar")
+    @Test @Config(qualifiers = "w357dp-h770dp-night-xxhdpi", shadows = [CapturingTrack::class]) fun programatFosc() = programmed("-fosc")
 
     /** Lletra del sistema més gran (130 %), per veure si algun text es parteix. */
     @Test fun lletraGran() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); all("-gran") }

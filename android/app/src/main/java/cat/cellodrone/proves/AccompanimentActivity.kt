@@ -14,12 +14,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -42,6 +40,7 @@ class AccompanimentActivity : Activity() {
     private lateinit var editor: LinearLayout
     private lateinit var stepsBox: LinearLayout
     private lateinit var status: TextView
+    private lateinit var position: TextView
     private lateinit var tempoText: TextView
     private lateinit var playButton: Button
     private lateinit var metroButton: Button
@@ -65,54 +64,75 @@ class AccompanimentActivity : Activity() {
 
     // ---------------------------------------------------------------- pantalla
 
-    private fun label(t: String) = TextView(this).apply { text = t; tag = Celmat.MUTED; setPadding(0, pad / 2, 0, 0) }
+    private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
+    private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
+    private fun px(v: Int) = (v * dp).toInt()
+    private fun vertical() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun horizontal() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private fun label(t: String) = TextView(this).apply { text = t; tag = Celmat.MUTED; textSize = 14f }
+
+    /** Botons a parts iguals, separats 6 dp. */
+    private fun row(vararg views: View, height: Int = 48) = horizontal().apply {
+        views.forEachIndexed { i, v -> addView(v, LinearLayout.LayoutParams(0, px(height), 1f).apply { if (i > 0) leftMargin = px(6) }) }
+    }
+
+    /** Franja de costat a costat amb un color de fons propi i un títol petit. */
+    private fun zone(title: String, color: Int, vararg rows: View) = vertical().apply {
+        setBackgroundColor(getColor(color))
+        setPadding(pad, px(10), pad, px(14))
+        addView(label(title))
+        rows.forEach { addView(it, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(6) }) }
+    }
+
+    /** Botó que s'encén i s'apaga: taronja i amb ✓ quan està encès. */
+    private fun toggle(name: String, get: () -> Boolean, set: (Boolean) -> Unit) = Button(this).apply {
+        maxLines = 1
+        fun show() { text = if (get()) "✓ $name" else name; tag = if (get()) Celmat.PRIMARY else null; Celmat.button(this, get())
+            contentDescription = "$name: ${if (get()) "sí" else "no"}" }
+        show()
+        setOnClickListener { set(!get()); show() }
+    }
 
     private fun buildUi(): View {
-        val top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        Celmat.card(editor)
-        top.addView(editor)
+        editor = vertical()
         fillEditor()
 
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad, pad)
-            Celmat.bottomPanel(this)
+        val bottom = vertical().apply { setPadding(pad, px(10), pad, px(12)); Celmat.bottomPanel(this) }
+        // Què sona i on som: només es veu mentre toca.
+        status = TextView(this).apply { typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; visibility = View.GONE
+            // Sempre una línia: els noms llargs s'encongeixen i la llista no balla a cada canvi d'acord.
+            maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(12, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
+        position = label("").apply { textSize = 16f; gravity = Gravity.CENTER; visibility = View.GONE; setPadding(0, 0, 0, px(6)) }
+        bottom.addView(status, LinearLayout.LayoutParams(MATCH, px(44))); bottom.addView(position)
+
+        // Volums i tempo a la part fixa: es poden moure mentre sona (la resta queda bloquejada).
+        // Lliscadors en decibels (Loudness), com a Lliure.
+        fun volume(title: String, initial: Double, onChange: (Double) -> Unit) = vertical().apply {
+            addView(label(title)); addView(slider(initial, onChange), LinearLayout.LayoutParams(MATCH, px(32)))
         }
-        status = TextView(this).apply {
-            textSize = 22f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; minLines = 2
-            setPadding(0, pad / 4, 0, pad / 4); text = "Prem «Tocar» o «Metrònom»"
-        }
-        bottom.addView(status)
-        // Volums a la part fixa: es poden moure mentre sona (l'editor queda bloquejat).
-        fun volumeRow(title: String, initial: Double, onChange: (Double) -> Unit) = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(this@AccompanimentActivity).apply { text = title; minWidth = (64 * dp).toInt() })
-            addView(slider(initial, onChange), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        // Lliscadors en decibels (Loudness), com a Tocar.
-        bottom.addView(volumeRow("Acords", Loudness.position(player.chordVolume)) { player.chordVolume = Loudness.gain(it) })
-        bottom.addView(volumeRow("Clic", Loudness.position(player.clickVolume)) { player.clickVolume = Loudness.gain(it) })
-        val tempoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        fun tempoButton(t: String, d: Int) = Button(this).apply { text = t; setOnClickListener { changeTempo(d) } }
-        tempoRow.addView(tempoButton("−5", -5), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        tempoRow.addView(tempoButton("−1", -1), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        tempoText = TextView(this).apply { textSize = 20f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER }
-        tempoRow.addView(tempoText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.6f))
-        tempoRow.addView(tempoButton("+1", 1), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        tempoRow.addView(tempoButton("+5", 5), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        bottom.addView(tempoRow)
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metroButton = Button(this).apply { text = "Metrònom"; setOnClickListener { if (playing) stop() else play(metronomeOnly = true) } }
-        playButton = Button(this).apply { text = "Tocar"; tag = Celmat.PRIMARY; setOnClickListener { if (playing) stop() else play(metronomeOnly = false) } }
-        val h = (64 * dp).toInt()
-        buttons.addView(metroButton, LinearLayout.LayoutParams(0, h, 1f))
-        buttons.addView(playButton, LinearLayout.LayoutParams(0, h, 2f))
-        bottom.addView(buttons)
+        val volumes = horizontal()
+        volumes.addView(volume("Volum acords", Loudness.position(player.chordVolume)) { player.chordVolume = Loudness.gain(it) }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        volumes.addView(volume("Volum clic", Loudness.position(player.clickVolume)) { player.clickVolume = Loudness.gain(it) },
+            LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = px(8) })
+        bottom.addView(volumes)
+
+        fun tempoButton(t: String, d: Int) = Button(this).apply { text = t; maxLines = 1; setOnClickListener { changeTempo(d) } }
+        tempoText = TextView(this).apply { textSize = 20f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 1 }
+        val tempoRow = horizontal()
+        listOf(tempoButton("−5", -5) to 1f, tempoButton("−1", -1) to 1f, tempoText to 1.8f, tempoButton("+1", 1) to 1f, tempoButton("+5", 5) to 1f)
+            .forEachIndexed { i, (v, w) -> tempoRow.addView(v, LinearLayout.LayoutParams(0, px(48), w).apply { if (i > 0) leftMargin = px(6) }) }
+        bottom.addView(tempoRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(6) })
+
+        metroButton = Button(this).apply { text = "Metrònom"; maxLines = 1; setOnClickListener { if (playing) stop() else play(metronomeOnly = true) } }
+        playButton = Button(this).apply { text = "Tocar"; tag = Celmat.PRIMARY; textSize = 18f; setOnClickListener { if (playing) stop() else play(metronomeOnly = false) } }
+        val buttons = horizontal()
+        buttons.addView(metroButton, LinearLayout.LayoutParams(0, px(60), 1f).apply { rightMargin = px(6) })
+        buttons.addView(playButton, LinearLayout.LayoutParams(0, px(60), 1.6f))
+        bottom.addView(buttons, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(8) })
         showTempo()
 
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        screen.addView(ScrollView(this).apply { addView(top) },
+        screen.addView(ScrollView(this).apply { addView(editor) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         screen.addView(bottom)
         return screen
@@ -122,30 +142,23 @@ class AccompanimentActivity : Activity() {
     private fun fillEditor() {
         editor.removeAllViews()
 
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row1.addView(column("Compàs", choiceSpinner(this, Meter.entries, { it.label }, acc.meter.ordinal) { acc.meter = it; if (::tempoText.isInitialized) showTempo() }))
-        row1.addView(column("Compassos d'entrada", choiceSpinner(this, listOf(0, 1, 2), { "$it" }, acc.countInBars) { acc.countInBars = it }))
-        editor.addView(row1)
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(CheckBox(this).apply { text = "Repetir en bucle"; isChecked = acc.loop; setOnCheckedChangeListener { _, c -> acc.loop = c } },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        row2.addView(CheckBox(this).apply { text = "Clic"; isChecked = acc.click; setOnCheckedChangeListener { _, c -> acc.click = c } },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        editor.addView(row2)
-
-        val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row3.addView(column("Afinació", choiceSpinner(this, listOf(false, true), { if (it) "NATURAL" else "TEMPERADA" }, if (acc.natural) 1 else 0) { acc.natural = it }))
-        row3.addView(column("La", choiceSpinner(this, listOf(440.0, 441.0, 442.0), { "${it.toInt()} Hz" }, listOf(440.0, 441.0, 442.0).indexOf(acc.a4).coerceAtLeast(0)) { acc.a4 = it }))
-        editor.addView(row3)
-        editor.addView(label("Amplitud"))
-        editor.addView(choiceSpinner(this, Width.entries, { it.label }, acc.width.ordinal) { acc.width = it })
-
-        editor.addView(label("Acords (durada en temps)").apply { typeface = Typeface.DEFAULT_BOLD; setPadding(0, pad, 0, 0) })
-        stepsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        editor.addView(stepsBox)
-        renderSteps()
-        editor.addView(Button(this).apply {
-            text = "Afegeix acord"
+        // Els mateixos tres botons que a Manual
+        editor.addView(zone("So", R.color.celmat_accent_soft, row(
+            OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { acc.natural }) { acc.natural = it },
+            OptionButton(this, "Tipus de so", Timbre.entries, { it.label }, { Drone.timbre }) { Drone.setTimbre(it) },
+            OptionButton(this, "La", Accompaniment.LA, { "${it.toInt()}" }, { acc.a4 }) { acc.a4 = it },
+        )))
+        val countIn = { n: Int -> when (n) { 0 -> "Sense entrada"; 1 -> "1 compàs d'entrada"; else -> "$n compassos d'entrada" } }
+        editor.addView(zone("Compàs", R.color.celmat_zone,
+            row(
+                OptionButton(this, "Compàs", Meter.entries, { it.label }, { acc.meter }) { acc.meter = it; showTempo() },
+                OptionButton(this, "Entrada", listOf(0, 1, 2), { "Entrada: $it" }, { acc.countInBars }, countIn) { acc.countInBars = it },
+            ),
+            row(toggle("Bucle", { acc.loop }) { acc.loop = it }, toggle("Clic", { acc.click }) { acc.click = it }),
+        ))
+        stepsBox = vertical()
+        editor.addView(zone("Acords i temps que duren", R.color.celmat_window, stepsBox, Button(this).apply {
+            text = "+  Afegeix un acord"
             setOnClickListener {
                 if (acc.steps.size >= Limits.CHORDS) {
                     Toast.makeText(this@AccompanimentActivity, "El màxim són ${Limits.CHORDS} acords", Toast.LENGTH_SHORT).show(); return@setOnClickListener
@@ -153,16 +166,11 @@ class AccompanimentActivity : Activity() {
                 acc.steps += acc.steps.lastOrNull() ?: Step(0, Chords.byCode("M"), acc.meter.beats)
                 renderSteps()
             }
-        })
+        }))
+        renderSteps()
 
-        if (::tempoText.isInitialized) showTempo()
+        showTempo()
         Celmat.style(editor)
-    }
-
-    private fun column(title: String, v: View) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(label(title)); addView(v)
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
     }
 
     private fun slider(initial: Double, onChange: (Double) -> Unit) = SeekBar(this).apply {
@@ -174,44 +182,63 @@ class AccompanimentActivity : Activity() {
         })
     }
 
-    /** Una fila per acord: nota i tipus; a sota, durada en temps i botó per treure'l. */
+    private fun stepName(st: Step) = st.type?.let { Chord(st.root, it).title() } ?: "Silenci"
+
+    /** Una fila per acord: el nom (en tocar-lo es canvia), els temps que dura i ✕ per treure'l. */
     private fun renderSteps() {
         stepsBox.removeAllViews()
         stepRows.clear()
-        val types: List<ChordType?> = Chords.TYPES + listOf(null)
         acc.steps.forEachIndexed { i, st ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad / 2, pad / 4, pad / 2, pad / 4) }
-            val line1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            line1.addView(TextView(this).apply { text = "${i + 1}."; minWidth = (28 * dp).toInt() })
-            val noteSpinner: Spinner = choiceSpinner(this, (0 until 12).toList(), { NOTE_NAMES[it] }, st.root) { r ->
-                acc.steps[i] = acc.steps[i].copy(root = r)
+            val row = horizontal().apply { setPadding(px(12), px(6), px(6), px(6)) }
+            row.addView(TextView(this).apply {
+                text = "${i + 1}. ${stepName(st)}"; textSize = 18f; gravity = Gravity.CENTER_VERTICAL; minHeight = px(44)
+                contentDescription = "Acord ${i + 1}: ${stepName(st)}. Toca per canviar-lo"
+                setOnClickListener { pickStep(i) }
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            fun small(t: String, what: String, onClick: () -> Unit) = Button(this).apply {
+                text = t; textSize = 18f; contentDescription = what; setOnClickListener { onClick() }
             }
-            line1.addView(noteSpinner, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            line1.addView(choiceSpinner(this, types, { if (it == null) "silenci" else chordTypeLabel(it) }, types.indexOf(st.type)) { t ->
-                acc.steps[i] = acc.steps[i].copy(type = t)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f))
-            row.addView(line1)
-
-            val line2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val beatsText = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; maxLines = 1 }
-            fun showBeats() { val n = acc.steps[i].beats; beatsText.text = if (n == 1) "1 temps" else "$n temps" }
+            val size = { LinearLayout.LayoutParams(px(40), px(44)) }
+            val beats = TextView(this).apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 1 }
+            fun showBeats() { val n = acc.steps[i].beats; beats.text = "$n"; beats.contentDescription = if (n == 1) "1 temps" else "$n temps" }
+            fun change(d: Int) { acc.steps[i] = acc.steps[i].let { it.copy(beats = (it.beats + d).coerceIn(1, Limits.BEATS)) }; showBeats() }
             showBeats()
-            val small = { LinearLayout.LayoutParams((52 * dp).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT) }
-            line2.addView(Button(this).apply { text = "−"; setOnClickListener {
-                acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats - 1).coerceAtLeast(1)); showBeats() } }, small())
-            line2.addView(beatsText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            line2.addView(Button(this).apply { text = "+"; setOnClickListener {
-                acc.steps[i] = acc.steps[i].copy(beats = (acc.steps[i].beats + 1).coerceAtMost(Limits.BEATS)); showBeats() } }, small())
-            line2.addView(Button(this).apply { text = "Treu"; maxLines = 1; setOnClickListener { acc.steps.removeAt(i); renderSteps() } },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = (8 * dp).toInt() })
-            row.addView(line2)
-            stepsBox.addView(row)
+            row.addView(small("−", "Un temps menys") { change(-1) }, size())
+            row.addView(beats, LinearLayout.LayoutParams(px(38), WRAP))
+            row.addView(small("+", "Un temps més") { change(1) }, size())
+            row.addView(small("✕", "Treu l'acord ${i + 1}") { acc.steps.removeAt(i); renderSteps() }, size().apply { leftMargin = px(10) })
+            Celmat.stepRow(row, false)
+            stepsBox.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { if (i > 0) topMargin = px(6) })
             stepRows += row
         }
-        if (acc.steps.isEmpty()) stepsBox.addView(TextView(this).apply {
-            text = "Cap acord: «Tocar» farà sonar només el clic."; setPadding(0, pad / 4, 0, pad / 4)
-        })
+        if (acc.steps.isEmpty()) stepsBox.addView(label("Cap acord: «Tocar» farà sonar només el clic."))
         Celmat.style(stepsBox)
+    }
+
+    /** Canvia la nota i el tipus d'un acord, o el converteix en silenci. */
+    private fun pickStep(i: Int) {
+        var root = acc.steps[i].root
+        var type = acc.steps[i].type
+        val types: List<ChordType?> = Chords.TYPES + listOf(null)
+        val box = vertical().apply { setPadding(px(20), px(8), px(20), 0) }
+        box.addView(choiceSpinner(this, (0 until 12).toList(), { NOTE_NAMES[it] }, root) { root = it })
+        box.addView(choiceSpinner(this, types, { if (it == null) "silenci" else chordTypeLabel(it) }, types.indexOf(type)) { type = it })
+        Celmat.style(box)
+        AlertDialog.Builder(this).setTitle("Canvia l'acord ${i + 1}").setView(box)
+            .setPositiveButton("D'acord") { _, _ -> acc.steps[i] = acc.steps[i].copy(root = root, type = type); renderSteps() }
+            .setNegativeButton("Cancel·la", null)
+            .show()
+    }
+
+    private fun highlight(i: Int, on: Boolean) = stepRows.getOrNull(i)?.let {
+        Celmat.stepRow(it, on)
+        // Que es vegi l'acord que sona; després de recol·locar la pantalla, perquè el plafó de baix creix en començar.
+        if (on) it.post { it.requestRectangleOnScreen(android.graphics.Rect(0, 0, it.width, it.height)) }
+    }
+
+    private fun showStatus(main: String, where: String) {
+        status.text = main; status.visibility = if (main.isEmpty()) View.GONE else View.VISIBLE
+        position.text = where; position.visibility = if (where.isEmpty()) View.GONE else View.VISIBLE
     }
 
     // ---------------------------------------------------------------- desar i obrir
@@ -272,6 +299,7 @@ class AccompanimentActivity : Activity() {
     }
 
     private fun showTempo() {
+        if (!::tempoText.isInitialized) return
         val unit = if (acc.meter.label.endsWith("/8")) "♪" else "♩"
         tempoText.text = "$unit = ${acc.tempo}"
     }
@@ -279,9 +307,9 @@ class AccompanimentActivity : Activity() {
     private fun play(metronomeOnly: Boolean) {
         val steps = if (metronomeOnly) emptyList() else acc.steps.toList()
         val tl = Timeline(steps, acc.meter, acc.countInBars, acc.loop)
-        val partials = steps.map { s -> s.type?.let { DroneDesign.chordPartials(Chord(s.root, it), acc.natural, acc.a4, acc.width) } }
+        val sounds = steps.map { s -> s.type?.let { DroneDesign.sound(Chord(s.root, it), acc.natural, acc.a4, Drone.timbre) } }
         player.tempo = acc.tempo.toDouble()
-        player.start(tl, partials, clickOn = metronomeOnly || acc.click || steps.isEmpty())
+        player.start(tl, sounds, clickOn = metronomeOnly || acc.click || steps.isEmpty())
         playing = true
         setTreeEnabled(editor, false)
         // Un sol botó «Aturar»: l'altre s'amaga mentre sona.
@@ -297,28 +325,29 @@ class AccompanimentActivity : Activity() {
         setTreeEnabled(editor, true)
         playButton.text = "Tocar"; metroButton.text = "Metrònom"
         playButton.visibility = View.VISIBLE; metroButton.visibility = View.VISIBLE
-        stepRows.forEach { it.setBackgroundColor(0) }
+        stepRows.forEach { Celmat.stepRow(it, false) }
         lastHighlight = -1
-        status.text = "Prem «Tocar» o «Metrònom»"
+        showStatus("", "")
     }
 
     private var lastHighlight = -1
 
     private fun tick(tl: Timeline, steps: List<Step>) {
         if (!playing) return
-        if (player.finished) { stop(); status.text = "Final"; return }
+        if (player.finished) { stop(); return }
         val b = player.beat
         if (b >= 0) {
             val (bar, inBar) = tl.barAndBeat(b)
             val s = player.step
-            status.text = when {
-                tl.inCountIn(b) -> "Entrada: ${inBar + 1}"
-                tl.metronomeOnly -> "Compàs $bar · temps ${inBar + 1}"
-                else -> "Compàs $bar · temps ${inBar + 1}\n${if (s >= 0) steps[s].label else ""}"
+            val where = "Compàs $bar · temps ${inBar + 1}"
+            when {
+                tl.inCountIn(b) -> showStatus("Entrada: ${inBar + 1}", " ")
+                tl.metronomeOnly -> showStatus("Temps ${inBar + 1}", "Compàs $bar")
+                else -> showStatus(if (s >= 0) stepName(steps[s]) else "", where)
             }
             if (s != lastHighlight) {
-                stepRows.getOrNull(lastHighlight)?.setBackgroundColor(0)
-                stepRows.getOrNull(s)?.setBackgroundColor(Celmat.accentSoft(this))
+                highlight(lastHighlight, false)
+                highlight(s, true)
                 lastHighlight = s
             }
         }

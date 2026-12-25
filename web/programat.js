@@ -26,12 +26,12 @@ function canviat() {
   pintaTempo();
 }
 
-/** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
+/** Una seqüència nova comença amb l'afinació i el La que fas servir a la resta de l'app. */
 $('nova-programat').onclick = () => demanaNom('Seqüència nova', '', (nom) => {
   const totes = programats.tot();
   const s = programat({
     nom: nomLliure(nomNet(nom), totes.map((t) => t.nom)),
-    mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la, amplitud: ajustos.amplitud,
+    mode: ajustos.natural ? 'natural' : 'temperat', a4: ajustos.la,
   });
   if (programats.desa([s, ...totes])) obreProgramada(0);
 });
@@ -70,44 +70,48 @@ try {
 
 const camps = {
   compas: cataleg.compassos.map((c) => [c, c]),
-  entrada: [0, 1, 2].map((n) => [n, n]),
-  mode: [['temperat', 'TEMPERADA'], ['natural', 'NATURAL']],
-  a4: LAS.map((v) => [v, `${v} Hz`]),
-  amplitud: [['ampli', 'Ample · 5 octaves'], ['estret', 'Estret · 1 octava']],
+  entrada: [0, 1, 2].map((n) => [n, `Entrada: ${n}`]),
+  mode: AFINACIONS.map(([natural, nom]) => [natural ? 'natural' : 'temperat', nom]),
+  a4: LAS.map((v) => [v, v]),
 };
-for (const [camp, opcions] of Object.entries(camps)) {
-  omple($(`p-${camp}`), opcions);
-  $(`p-${camp}`).onchange = (e) => { seq[camp] = typeof opcions[0][0] === 'number' ? Number(e.target.value) : e.target.value; canviat(); };
+for (const camp in camps) desplegable($(`p-${camp}`), camps[camp], (valor) => { seq[camp] = valor; canviat(); });
+desplegable($('p-timbre'), SONS, (timbre) => canvia({ timbre }));        // el tipus de so és de tota l'app, no de la seqüència
+const INTERRUPTORS = { bucle: 'Bucle', clic: 'Clic' };
+for (const camp in INTERRUPTORS) $(`p-${camp}`).onclick = () => { seq[camp] = !seq[camp]; pintaInterruptors(); canviat(); };
+function pintaInterruptors() {
+  for (const [camp, nom] of Object.entries(INTERRUPTORS)) {
+    $(`p-${camp}`).textContent = seq[camp] ? `✓ ${nom}` : nom;
+    $(`p-${camp}`).setAttribute('aria-pressed', seq[camp]);
+  }
 }
-for (const camp of ['bucle', 'clic']) $(`p-${camp}`).onchange = (e) => { seq[camp] = e.target.checked; canviat(); };
 
 function pintaEditor() {
   for (const camp in camps) $(`p-${camp}`).value = seq[camp];
-  for (const camp of ['bucle', 'clic']) $(`p-${camp}`).checked = seq[camp];
-  $('batec').textContent = ESPERA;
+  $('p-timbre').value = ajustos.timbre;
+  pintaInterruptors();
   pintaPassos();
 }
 
-/** Una fila per acord: nota i tipus; a sota, durada en temps i botó per treure'l. */
+/** Una targeta per acord: el nom (en tocar-lo es canvia), els temps que dura i ✕ per treure'l. */
 function pintaPassos() {
   $('passos-buit').hidden = seq.acords.length > 0;
   $('passos').replaceChildren(...seq.acords.map((a, i) => {
     const fila = $('plantilla-pas').content.firstElementChild.cloneNode(true);
-    const [numero, selNota, selTipus, menys, temps, mes, treu] = fila.children;
-    const pintaTemps = () => { temps.textContent = `${a.temps} temps`; menys.disabled = a.temps < 2; mes.disabled = a.temps >= LIMITS.temps; };
-    numero.textContent = `${i + 1}.`;
-    omple(selNota, cataleg.notes.map((nom, n) => [n, nom]));
-    omple(selTipus, [...cataleg.tipus.map((codi) => [codi, cataleg.etiqueta(codi)]), [SILENCI, SILENCI]]);
-    const pintaNota = () => selNota.classList.toggle('invisible', a.tipus === SILENCI);
-    selNota.value = a.nota;
-    selTipus.value = a.tipus;
-    selNota.onchange = () => { a.nota = Number(selNota.value); canviat(); };
-    selTipus.onchange = () => { a.tipus = selTipus.value; pintaNota(); canviat(); };
+    const [nom, menys, temps, mes, treu] = fila.children;
+    const nomAra = nomPas(a);
+    nom.textContent = `${i + 1}. ${nomAra[0].toUpperCase()}${nomAra.slice(1)}`;
+    nom.onclick = () => demanaAcord(`Canvia l'acord ${i + 1}`, a, true, (acord) => { Object.assign(a, acord); pintaPassos(); });
+    const pintaTemps = () => {
+      temps.textContent = a.temps;
+      temps.setAttribute('aria-label', a.temps === 1 ? '1 temps' : `${a.temps} temps`);
+      menys.disabled = a.temps < 2;
+      mes.disabled = a.temps >= LIMITS.temps;
+    };
     menys.onclick = () => { a.temps--; pintaTemps(); canviat(); };
     mes.onclick = () => { a.temps++; pintaTemps(); canviat(); };
+    treu.setAttribute('aria-label', `Treu l'acord ${i + 1}`);
     treu.onclick = () => { seq.acords.splice(i, 1); pintaPassos(); };
     pintaTemps();
-    pintaNota();
     return fila;
   }));
   canviat();
@@ -120,7 +124,6 @@ $('afegeix-programat').onclick = () => {
 
 // -------------------------------------------------------------------- tocar
 
-const ESPERA = 'Prem «Tocar» o «Metrònom»';
 const volums = () => ({ acords: Volum.guany(ajustos.volAcords), clic: Volum.guany(ajustos.volClic) });
 
 function pintaTempo() {
@@ -140,6 +143,14 @@ for (const [id, clau] of [['vol-acords', 'volAcords'], ['vol-clic', 'volClic']])
   };
 }
 
+/** Què sona i on som: només es veu mentre toca. */
+function pintaAra(que, on) {
+  $('ara-programat').hidden = !que && !on;
+  $('acord-ara').textContent = que;
+  $('acord-ara').classList.toggle('llarg', que.length > 22);
+  $('batec').textContent = on;
+}
+
 function engegaSequencia(nomesMetronom) {
   const acords = nomesMetronom ? [] : seq.acords;
   const files = [...$('passos').children];
@@ -149,30 +160,29 @@ function engegaSequencia(nomesMetronom) {
     f.classList.toggle('ara', ara);
   });
   const [visible, amagat] = nomesMetronom ? ['metronom', 'tocar'] : ['tocar', 'metronom'];
-  let final = false;
   engega('sequencia', () => ({
-    sequencia: { ...seq, acords, clic: nomesMetronom || seq.clic || !acords.length },
+    sequencia: { ...seq, acords, timbre: ajustos.timbre, clic: nomesMetronom || seq.clic || !acords.length },
     tempo: seq.tempo, volums: volums(),
   }), (m) => {
-    if (m.final) { final = true; atura(); return; }
-    const acord = acords[m.pas];
-    $('batec').textContent = m.entrada ? `Entrada: ${m.temps}` : `Compàs ${m.compas} · temps ${m.temps}`;
-    $('acord-ara').textContent = acord ? nomPas(acord) : '';
+    if (m.final) { atura(); return; }
+    const on = `Compàs ${m.compas} · temps ${m.temps}`;
+    if (m.entrada) pintaAra(`Entrada: ${m.temps}`, ' ');
+    else if (acords.length) pintaAra(m.pas >= 0 ? nomPas(acords[m.pas]) : '', on);
+    else pintaAra(`Temps ${m.temps}`, `Compàs ${m.compas}`);
     marca(m.pas);
   }, () => {
     $('editor').disabled = false;
     $('tocar').textContent = 'Tocar';
     $('metronom').textContent = 'Metrònom';
     $(amagat).hidden = false;
-    $('batec').textContent = final ? 'Final' : ESPERA;
-    $('acord-ara').textContent = '';
+    pintaAra('', '');
     marca(-1);
   });
   // Un sol botó «Atura»: l'altre s'amaga mentre sona, i l'editor queda bloquejat.
   $('editor').disabled = true;
   $(visible).textContent = 'Atura';
   $(amagat).hidden = true;
-  $('batec').textContent = '…';
+  pintaAra(' ', ' ');
 }
 $('tocar').onclick = () => (sonant ? atura() : engegaSequencia(false));
 $('metronom').onclick = () => (sonant ? atura() : engegaSequencia(true));

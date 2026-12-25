@@ -40,7 +40,7 @@ class TimelineTest {
 
     @Test fun jsonRoundTrip() {
         val a = Accompaniment(name = "prova", meter = Meter.M3_4, tempo = 66, natural = true, a4 = 442.0,
-            width = Width.NARROW, steps = steps.toMutableList())
+            steps = steps.toMutableList())
         assertEquals(a, Accompaniment.fromJson(org.json.JSONObject(a.toJson().toString())))
     }
 

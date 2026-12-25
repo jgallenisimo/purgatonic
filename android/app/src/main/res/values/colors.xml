@@ -10,4 +10,5 @@
     <color name="celmat_ink">#111111</color>
     <color name="celmat_muted">#5C5C5C</color>
     <color name="celmat_line">#E3DFDB</color>
+    <color name="celmat_zone">#E6E0DA</color>
 </resources>

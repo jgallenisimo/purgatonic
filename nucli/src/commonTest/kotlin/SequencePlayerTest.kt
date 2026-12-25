@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
 class SequencePlayerTest {
     private val sr = 48000
     private val lookahead = 240                    // retard del limitador
-    private fun sound(root: Int) = DroneDesign.chordPartials(Chord(root, Chords.byCode("M")), true, 442.0)
-    private fun SequencePlayer.take(n: Int): List<Double> = List(n / 128) { render(128).take(128) }.flatten()
+    private fun sound(root: Int) = DroneDesign.sound(Chord(root, Chords.byCode("M")), true, 442.0, Timbre.PURE)
+    private fun SequencePlayer.take(n: Int): List<Double> = List(n / 128) { render(128); left.take(128) }.flatten()
 
     /** Mostres on comença a sonar alguna cosa després d'un silenci. */
     private fun onsets(x: List<Double>) = x.indices.filter { i ->
@@ -49,7 +49,7 @@ class SequencePlayerTest {
         p.take(9600); assertEquals(1, p.step); assertTrue(rms(p.take(9600)) < 1e-3)     // silenci, de 96.000 a 120.000
         p.take(19200); assertEquals(2, p.step)
         assertFalse(p.finished)
-        p.take(38400); assertTrue(p.finished)
+        p.take(57600); assertTrue(p.finished)
         assertEquals(0.0, rms(p.take(1280)))
     }
 

@@ -48,11 +48,17 @@ class LoudnessTest {
         val n = sr
         val x = DoubleArray(n) { 1.6 * kotlin.math.sin(2 * Math.PI * 220 * it / sr) * (if (it > n / 2) 0.3 else 1.0) }
         val y = x.copyOf()
-        lim.process(y, 0, n / 3); lim.process(y, n / 3, n - n / 3)       // per blocs de mida qualsevol
+        val z = DoubleArray(n)                                            // l'altre costat, en silenci
+        for ((from, to) in listOf(0 to n / 3, n / 3 to n)) {              // per blocs de mida qualsevol
+            val l = y.copyOfRange(from, to); val r = z.copyOfRange(from, to)
+            lim.process(l, r, to - from)
+            l.copyInto(y, from); r.copyInto(z, from)
+        }
+        org.junit.Assert.assertTrue(z.all { it == 0.0 })
         org.junit.Assert.assertTrue(y.maxOf { kotlin.math.abs(it) } <= Limiter.CEILING + 1e-12)
         // Un so fluix passa intacte (amb 5 ms de retard)
         val quiet = DoubleArray(4800) { 0.5 * kotlin.math.sin(it * 0.05) }
-        val q = quiet.copyOf(); Limiter(sr).process(q, 0, q.size)
+        val q = quiet.copyOf(); Limiter(sr).process(q, q.copyOf(), q.size)
         for (i in 240 until q.size) org.junit.Assert.assertEquals(quiet[i - 240], q[i], 1e-12)
     }
 }

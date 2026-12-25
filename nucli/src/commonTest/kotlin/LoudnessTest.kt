@@ -18,14 +18,14 @@ class LoudnessTest {
     /** A volum màxim, cap acord passa del sostre i tots sonen al nivell previst. */
     @Test
     fun fullVolumeNeverClips() {
-        for (type in Chords.TYPES) {
+        for (type in Chords.TYPES) for (timbre in Timbre.entries) {
             val p = DronePlayer(44100)
-            p.setSound(DroneDesign.chordPartials(Chord(7, type), true, 442.0)); p.setVolume(1.0); p.start()
-            repeat(40) { p.render(128) }
-            val out = List(700) { p.render(128).take(128) }.flatten()
+            p.setSound(DroneDesign.sound(Chord(7, type), true, 442.0, timbre)); p.setVolume(1.0); p.start()
+            repeat(320) { p.render(128) }
+            val out = List(700) { p.render(128); p.left.take(128) }.flatten()
             assertTrue(out.maxOf { abs(it) } <= Limiter.CEILING + 1e-9, type.code)
             val rms = sqrt(out.sumOf { it * it } / out.size)
-            assertTrue(rms in 0.24..0.32, "${type.code}: $rms")
+            if (timbre == Timbre.PURE) assertTrue(rms in 0.24..0.32, "${type.code}: $rms")
         }
     }
 }

@@ -7,7 +7,7 @@ import android.os.Looper
 /**
  * El drone de tota l'app: què sona, com sona i si sona. Les pantalles Tocar, Sessions i Ajustos
  * en comparteixen un de sol, de manera que l'acord no s'atura en canviar de pantalla.
- * Els ajustos (afinació, amplitud, La, volum) es guarden i es recuperen en obrir l'app.
+ * Els ajustos (afinació, tipus de so, La, volum) es guarden i es recuperen en obrir l'app.
  */
 object Drone {
     private lateinit var app: Context
@@ -24,7 +24,7 @@ object Drone {
 
     var natural = DEFAULT_NATURAL
         private set
-    var width = Width.WIDE
+    var timbre = Timbre.PURE
         private set
     var a4 = DEFAULT_A4
         private set
@@ -44,7 +44,7 @@ object Drone {
         engine = AudioEngine()
         val p = prefs
         natural = p.getBoolean("natural", DEFAULT_NATURAL)
-        width = Width.entries.firstOrNull { it.code == p.getString("amplitud", null) } ?: Width.WIDE
+        timbre = Timbre.byCode(p.getString("so", null))
         a4 = p.getFloat("la", DEFAULT_A4.toFloat()).toDouble()
         // «volum_pos» = posició del lliscador (en dB, Loudness). El «volum» antic era lineal: es converteix
         // perquè la primera vegada soni igual que abans.
@@ -52,7 +52,7 @@ object Drone {
             else Loudness.migrate(p.getFloat("volum", 0.6f).toDouble()).also { p.edit().putFloat("volum_pos", it.toFloat()).apply() }
         val type = Chords.TYPES.firstOrNull { it.code == p.getString("tipus", null) } ?: Chords.byCode("M")
         chord = Chord(p.getInt("nota", 0).coerceIn(0, 11), type)
-        Examples.install(app, natural, a4, width)
+        Examples.install(app, natural, a4)
         // Les ordres de veu ja no hi són (Jordi, 23-12-2026): s'esborra el model de veu baixat (~70 MB).
         val model = java.io.File(app.filesDir, "model-ca")
         if (model.exists()) Thread { model.deleteRecursively() }.start()
@@ -62,12 +62,11 @@ object Drone {
     fun unlisten(l: () -> Unit) { listeners -= l }
     private fun changed() = main.post { listeners.toList().forEach { it() } }
 
-    fun partials() = DroneDesign.chordPartials(chord, natural, a4, width)
+    private fun sound() = DroneDesign.sound(chord, natural, a4, timbre)
 
     private fun restart() {
         if (!playing) return
-        engine.stop()
-        engine.start(partials(), if (muted) 0.0 else Loudness.gain(volume))
+        engine.start(sound(), if (muted) 0.0 else Loudness.gain(volume))
     }
 
     /** Fa sonar aquest acord (si no sonava, comença). */
@@ -88,7 +87,7 @@ object Drone {
     fun start() {
         if (playing) return
         playing = true
-        engine.start(partials(), if (muted) 0.0 else Loudness.gain(volume))
+        engine.start(sound(), if (muted) 0.0 else Loudness.gain(volume))
         changed()
     }
 
@@ -106,9 +105,9 @@ object Drone {
         natural = n; prefs.edit().putBoolean("natural", n).apply(); restart(); changed()
     }
 
-    fun setWidth(w: Width) {
-        if (w == width) return
-        width = w; prefs.edit().putString("amplitud", w.code).apply(); restart(); changed()
+    fun setTimbre(t: Timbre) {
+        if (t == timbre) return
+        timbre = t; prefs.edit().putString("so", t.code).apply(); restart(); changed()
     }
 
     fun setA4(v: Double) {
@@ -128,8 +127,8 @@ object Drone {
         engine.setDroneVolume(if (on) 0.0 else Loudness.gain(volume))
     }
 
-    /** Línia curta per sota de l'acord: «NATURAL · La 442 Hz · Ample». */
-    fun summary() = "${if (natural) "NATURAL" else "TEMPERADA"} · La ${a4.toInt()} Hz · ${if (width == Width.WIDE) "Ample" else "Estret"}"
+    /** Línia curta per sota de l'acord: «NATURAL · La 442 Hz · Càlid». */
+    fun summary() = "${if (natural) "NATURAL" else "TEMPERADA"} · La ${a4.toInt()} Hz · ${timbre.label}"
 }
 
 /** Nom de l'acord per a la pantalla, amb majúscula inicial: «Re menor», «Sol», «Do setena». */

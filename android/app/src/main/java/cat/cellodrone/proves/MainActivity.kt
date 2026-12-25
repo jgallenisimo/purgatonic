@@ -15,7 +15,7 @@ import android.widget.TextView
 
 /**
  * Pantalla Tocar: l'acord en gran, 12 botons de nota, nota sola/quinta buida, els acords habituals (i «Més…» per a la
- * resta del catàleg), estret/ample, TEMPERADA/NATURAL, volum i, a baix, «Toca/Atura».
+ * resta del catàleg), tipus de so, TEMPERADA/NATURAL, volum i, a baix, «Toca/Atura».
  * Tocar una nota o un tipus el fa sonar de seguida.
  */
 class MainActivity : DroneActivity() {
@@ -33,7 +33,7 @@ class MainActivity : DroneActivity() {
     private lateinit var noteButtons: List<Button>
     private lateinit var kindButtons: List<Button>
     private lateinit var moreButton: Button
-    private lateinit var widthButtons: List<Button>
+    private lateinit var timbreButtons: List<Button>
     private lateinit var volumeBar: SeekBar
     private lateinit var prompt: TextView
     private lateinit var play: Button
@@ -85,11 +85,9 @@ class MainActivity : DroneActivity() {
         content.addView(row(kindButtons.drop(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
         content.addView(row(listOf(slotButton, moreButton), 56), lp(MATCH, WRAP).apply { topMargin = px(6) })
 
-        // Amplitud: estret o ample
-        widthButtons = listOf(Width.NARROW, Width.WIDE).map { w ->
-            choice(if (w == Width.NARROW) "Estret · 1 octava" else "Ample · 5 octaves") { Drone.setWidth(w) }
-        }
-        content.addView(row(widthButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
+        // Tipus de so
+        timbreButtons = Timbre.entries.map { t -> choice(t.label) { Drone.setTimbre(t) } }
+        content.addView(row(timbreButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
 
 
         // Volum
@@ -153,7 +151,7 @@ class MainActivity : DroneActivity() {
         slotButton.text = slotType.spoken
         mark(slotButton, common < 0 && c.type == slotType)
         mark(moreButton, false)
-        widthButtons.forEachIndexed { i, b -> mark(b, (i == 1) == (Drone.width == Width.WIDE)) }
+        timbreButtons.forEachIndexed { i, b -> mark(b, Timbre.entries[i] == Drone.timbre) }
         if (volumeBar.progress != (Drone.volume * 100).toInt()) volumeBar.progress = (Drone.volume * 100).toInt()
         play.text = if (Drone.playing) "Atura" else "Toca"
     }

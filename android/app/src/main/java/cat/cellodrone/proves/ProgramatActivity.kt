@@ -84,12 +84,12 @@ class ProgramatActivity : Activity() {
         startActivity(Intent(this, AccompanimentActivity::class.java))
     }
 
-    /** Una seqüència nova comença amb l'afinació, el La i l'amplitud que fas servir a la resta de l'app. */
+    /** Una seqüència nova comença amb l'afinació i el La que fas servir a la resta de l'app. */
     private fun newSequence() = askName(this, "Seqüència nova", "") { name ->
         val s = store()
         val list = s.load()
         list.add(0, Accompaniment(name = AccompanimentFile.uniqueName(Limits.cleanName(name), list.map { it.name }),
-            natural = Drone.natural, a4 = Drone.a4, width = Drone.width))
+            natural = Drone.natural, a4 = Drone.a4))
         s.save(list)
         startActivity(Intent(this, AccompanimentActivity::class.java))
     }

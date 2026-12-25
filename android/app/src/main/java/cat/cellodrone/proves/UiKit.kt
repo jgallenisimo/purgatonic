@@ -81,3 +81,34 @@ fun chordTypeLabel(t: ChordType) = when (t.code) {
     "buit" -> "quinta buida"
     else -> "${t.spoken} · ${t.code}"
 }
+
+fun tuningName(natural: Boolean) = if (natural) "Natural" else "Temperada"
+
+/**
+ * Botó que ensenya el valor triat («Temperada ▾») i, en tocar-lo, desplega les opcions amb la triada marcada.
+ * menuLabel: el text de cada opció al desplegable, si ha de dir més que el botó. what: què tria, per als lectors de pantalla.
+ */
+@android.annotation.SuppressLint("ViewConstructor")
+class OptionButton<T>(
+    a: Activity, private val what: String, private val items: List<T>, private val label: (T) -> String,
+    private val current: () -> T, private val menuLabel: (T) -> String = label, private val pick: (T) -> Unit,
+) : android.widget.Button(a) {
+    init {
+        // Amb la lletra del sistema gran, el text s'encongeix per cabre en una línia (no es parteix «Temperada»).
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        setOnClickListener {
+            android.widget.PopupMenu(context, this).apply {
+                items.forEachIndexed { i, v -> menu.add(1, i, i, menuLabel(v)).isChecked = v == current() }
+                menu.setGroupCheckable(1, true, true)
+                setOnMenuItemClickListener { pick(items[it.itemId]); refresh(); true }
+            }.show()
+        }
+        refresh()
+    }
+
+    fun refresh() {
+        text = "${label(current())} ▾"
+        contentDescription = "$what: ${menuLabel(current())}"
+    }
+}
