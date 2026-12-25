@@ -31,7 +31,7 @@ function programat(j) {
     clic: j.clic !== false,
     mode: j.mode === 'natural' ? 'natural' : 'temperat',
     a4: LAS.includes(j.a4) ? j.a4 : 440,
-    amplitud: j.amplitud === 'estret' ? 'estret' : 'ampli',
+    amplitud: 'ampli',                  // ja no es tria: s'hi posa perquè les versions anteriors puguin llegir el fitxer
     acords: llista(j.acords).map((a) => ({
       nota: nota(a.nota),
       tipus: cataleg.tipus.includes(a.tipus) ? a.tipus : SILENCI,

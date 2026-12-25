@@ -49,7 +49,7 @@
     <div class="fila quatre" id="notes" role="group" aria-label="Nota"></div>
     <div class="fila dos" id="sols" role="group" aria-label="Sense tercera"></div>
     <div class="fila cinc" id="tipus" role="group" aria-label="Tipus d'acord"></div>
-    <div class="fila dos" id="amplitud" role="group" aria-label="Amplitud"></div>
+    <div class="fila tres" id="timbre" role="group" aria-label="Tipus de so"></div>
     <label class="volum">Volum <input id="volum" type="range" min="0" max="100"></label>
   </main>
   <footer>
@@ -76,9 +76,10 @@
 <div class="pantalla" id="sequencia" hidden>
   <main>
     <p id="lloc" class="gris"></p>
-    <div id="afinacions">
-      <div class="fila dos" id="afinacio-manual" role="group" aria-label="Afinació"></div>
-      <div class="fila tres" id="la-manual" role="group" aria-label="La de referència"></div>
+    <div class="fila tres" id="opcions-manual">
+      <select id="m-afinacio" class="tria" aria-label="Afinació"></select>
+      <select id="m-timbre" class="tria" aria-label="Tipus de so"></select>
+      <select id="m-la" class="tria" aria-label="La de referència"></select>
     </div>
     <p id="sense-acords" class="gris">Aquesta seqüència encara no té acords. Prem «Edita» per afegir-n'hi.</p>
     <div class="fila dos" id="rajoles" role="group" aria-label="Acords"></div>
@@ -114,29 +115,38 @@
 
 <div class="pantalla" id="programada" hidden>
   <main>
-    <fieldset class="targeta" id="editor">
-      <div class="fila dos">
-        <label>Compàs <select id="p-compas"></select></label>
-        <label>Compassos d'entrada <select id="p-entrada"></select></label>
-        <label class="casella"><input id="p-bucle" type="checkbox"> Repeteix en bucle</label>
-        <label class="casella"><input id="p-clic" type="checkbox"> Clic</label>
-        <label>Afinació <select id="p-mode"></select></label>
-        <label>La <select id="p-a4"></select></label>
-      </div>
-      <label>Amplitud <select id="p-amplitud"></select></label>
-      <h3>Acords (durada en temps)</h3>
-      <p id="passos-buit" class="gris">Cap acord: «Tocar» farà sonar només el clic.</p>
-      <div id="passos"></div>
-      <button id="afegeix-programat">Afegeix un acord</button>
+    <fieldset id="editor">
+      <section class="zona" id="zona-so">
+        <h3>So</h3>
+        <div class="fila tres">
+          <select id="p-mode" class="tria" aria-label="Afinació"></select>
+          <select id="p-timbre" class="tria" aria-label="Tipus de so"></select>
+          <select id="p-a4" class="tria" aria-label="La de referència"></select>
+        </div>
+      </section>
+      <section class="zona" id="zona-compas">
+        <h3>Compàs</h3>
+        <div class="fila dos">
+          <select id="p-compas" class="tria" aria-label="Compàs"></select>
+          <select id="p-entrada" class="tria" aria-label="Compassos d'entrada"></select>
+          <button id="p-bucle" class="interruptor" aria-label="Bucle"></button>
+          <button id="p-clic" class="interruptor" aria-label="Clic"></button>
+        </div>
+      </section>
+      <section class="zona">
+        <h3>Acords i temps que duren</h3>
+        <p id="passos-buit" class="gris">Cap acord: «Tocar» farà sonar només el clic.</p>
+        <div id="passos"></div>
+        <button id="afegeix-programat">+ Afegeix un acord</button>
+      </section>
     </fieldset>
   </main>
   <footer>
     <p class="avis" role="status" hidden></p>
-    <p id="batec"></p>
-    <p id="acord-ara"></p>
+    <div id="ara-programat" hidden><p id="acord-ara"></p><p id="batec" class="gris"></p></div>
     <div class="fila dos" id="volums">
-      <label>Acords <input id="vol-acords" type="range" min="0" max="100"></label>
-      <label>Clic <input id="vol-clic" type="range" min="0" max="100"></label>
+      <label>Volum acords <input id="vol-acords" type="range" min="0" max="100"></label>
+      <label>Volum clic <input id="vol-clic" type="range" min="0" max="100"></label>
     </div>
     <div id="tempos" role="group" aria-label="Tempo">
       <button value="-5" aria-label="5 menys">−5</button>
@@ -154,13 +164,11 @@
 
 <template id="plantilla-pas">
   <div class="pas">
-    <span></span>
-    <select aria-label="Nota"></select>
-    <select aria-label="Tipus d'acord"></select>
+    <button class="nom"></button>
     <button aria-label="Un temps menys">−</button>
     <output></output>
     <button aria-label="Un temps més">+</button>
-    <button>Treu</button>
+    <button>✕</button>
   </div>
 </template>
 <input id="fitxer" type="file" hidden>

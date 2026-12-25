@@ -27,7 +27,7 @@ async function engega(quin, ordres, enMissatge, parat) {
     await meu.audioWorklet.addModule('so.js');
     await engegat;
     if (context !== meu) return;                // s'ha aturat mentre es preparava
-    node = new AudioWorkletNode(meu, quin, { numberOfInputs: 0, outputChannelCount: [1] });
+    node = new AudioWorkletNode(meu, quin, { numberOfInputs: 0, outputChannelCount: [2] });
     node.onprocessorerror = () => falla(meu);
     // El que arriba del fil d'àudio encara s'ha de sentir: amb Bluetooth pot trigar unes dècimes.
     node.port.onmessage = ({ data }) => setTimeout(() => { if (meu === context) enMissatge(data); }, (meu.outputLatency || 0) * 1000);
@@ -50,7 +50,7 @@ function atura() {
   const vell = context;
   envia({ toca: false });
   context = node = null;
-  setTimeout(() => vell?.close().catch(() => {}), 400);     // deixa acabar la fosa i la memòria intermèdia
+  setTimeout(() => vell?.close().catch(() => {}), 1800);    // deixa acabar la fosa (1,2 s) i la memòria intermèdia
   bloqueig?.release().catch(() => {});
   bloqueig = null;
   enParar();

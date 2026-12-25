@@ -1,6 +1,6 @@
 'use strict';
 // El que comparteixen tots els modes: ajustos, pestanyes, menús i diàlegs.
-const VERSIO = '0.13';
+const VERSIO = '0.14';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -13,7 +13,7 @@ const esHabitual = (codi) => [...SOLS, ...HABITUALS].some(([c]) => c === codi);
 
 /** posicio, volAcords i volClic: les dels lliscadors de volum. altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
 const ajustos = {
-  nota: 0, tipus: 'M', natural: true, la: 442, amplitud: 'ampli', posicio: 0.8, altre: 'dis',
+  nota: 0, tipus: 'M', natural: true, la: 442, timbre: 'pur', posicio: 0.8, altre: 'dis',
   volAcords: Volum.posicio(0.6), volClic: Volum.posicio(0.6), pedalSeguent: '', pedalAnterior: '',
 };
 const esPosicio = (v) => typeof v === 'number' && v >= 0 && v <= 1;
@@ -22,7 +22,7 @@ const valids = {
   tipus: (v) => cataleg.tipus.includes(v),
   natural: (v) => typeof v === 'boolean',
   la: (v) => [440, 441, 442].includes(v),
-  amplitud: (v) => ['ampli', 'estret'].includes(v),
+  timbre: (v) => cataleg.sons.includes(v),
   altre: (v) => cataleg.tipus.includes(v) && !esHabitual(v),
   posicio: esPosicio,
   volAcords: esPosicio,
@@ -94,6 +94,14 @@ function avisa(text, segons = 0) {
 function omple(select, opcions) {
   select.replaceChildren(...opcions.map(([valor, text]) => new Option(text, valor)));
 }
+
+/** Selector que es veu com un botó amb el valor triat i desplega les opcions en tocar-lo. */
+function desplegable(select, opcions, posa) {
+  omple(select, opcions);
+  select.onchange = () => posa(opcions[select.selectedIndex][0]);
+}
+const AFINACIONS = [[false, 'Temperada'], [true, 'Natural']];
+const SONS = cataleg.sons.map((codi) => [codi, cataleg.nomSo(codi)]);
 
 function pregunta(text, siSi, boto = 'Esborra') {
   $('pregunta-text').textContent = text;
