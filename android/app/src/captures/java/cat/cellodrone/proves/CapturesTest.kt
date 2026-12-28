@@ -65,6 +65,33 @@ class CapturesTest {
         shoot(Robolectric.buildActivity(ProgramatActivity::class.java).setup().get(), "exemples-llista")
     }
 
+    /** L'avís de versió nova a Lliure (com si a GitHub n'hi hagués una de més nova). */
+    @Test fun versioNova() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("ajustos", 0).edit().putString("versio_nova", "9.9")
+            .putLong("versio_nova_mirada", System.currentTimeMillis()).commit()
+        shoot(Robolectric.buildActivity(MainActivity::class.java).setup().get(), "versio-nova")
+    }
+
+    /** L'afinador amb una lectura de sol +1,6 i l'objectiu «sol +2» de Do M. */
+    @Test fun afinador() = afinadorAmb("afinador")
+
+    @Test fun afinadorGran() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); afinadorAmb("afinador-gran") }
+
+    private fun afinadorAmb(name: String) {
+        val t = Robolectric.buildActivity(TunerActivity::class.java).setup().get()
+        fun find(v: View, txt: String): android.widget.Button? = when (v) {
+            is android.widget.Button -> v.takeIf { it.text == txt }
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it), txt) }
+            else -> null
+        }
+        find(t.window.decorView, "sol\n+2")!!.performClick()
+        val onHz = TunerActivity::class.java.getDeclaredMethod("onHz", java.lang.Double::class.java).apply { isAccessible = true }
+        val hz = 442.0 * Math.pow(2.0, (-2 * 100 + 1.6) / 1200)        // sol4 a +1,6 cents amb La 442
+        repeat(5) { onHz.invoke(t, hz) }
+        shoot(t, name)
+    }
+
     @Test fun clar() = all("-clar")
 
     @Config(qualifiers = "+night")

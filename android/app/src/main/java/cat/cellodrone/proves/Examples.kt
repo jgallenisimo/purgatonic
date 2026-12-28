@@ -11,7 +11,7 @@ import java.io.File
  * La web (web/exemples.js) porta les mateixes: canvieu-les als dos llocs.
  */
 object Examples {
-    const val VERSION = 2
+    const val VERSION = 3
     private const val PREF = "exemples_versio"
 
     class Example(val since: Int, val name: String, val meter: Meter, val tempo: Int, val steps: List<Step>)
@@ -27,8 +27,9 @@ object Examples {
             s(0, "M", 4),
             s(2, "7", 4),
             s(7, "M", 4))),
-        // Compassos 1-9, 6/4 (l'app no té 6/4: es fa amb 6/8, comptant negres). Sol | Sol | La m7 (sobre sol) |
-        // La m7, Re7 (sobre sol) | Sol | Sol | La♯ dis7 (= si♭), Fa♯7 | Si m (sobre fa♯), Fa♯7 | Si m
+        // Compassos 1-8, 6/4 (l'app no té 6/4: es fa amb 6/8, comptant negres). Sol | Sol | La m7 (sobre sol) |
+        // La m7, Re7 (sobre sol) | Sol | Sol | La♯ dis7 (= si♭), Fa♯7 | Si m (sobre fa♯).
+        // Jordi (28-12-2026): només els 7 primers acords; el Si m s'allarga tot el compàs 8.
         Example(1, "Saint-Saëns · El cigne", Meter.M6_8, 60, listOf(
             s(7, "M", 6),
             s(7, "M", 6),
@@ -37,7 +38,6 @@ object Examples {
             s(7, "M", 6),
             s(7, "M", 6),
             s(10, "dis7", 3), s(6, "7", 3),
-            s(11, "m", 3), s(6, "7", 3),
             s(11, "m", 6))),
     )
 
@@ -65,6 +65,19 @@ object Examples {
         accs.removeAll { it.name == h.name && it.steps == h.steps && it.meter == h.meter && it.tempo == h.tempo }
     }
 
+    // El cigne fins a la 4.4 (9 acords a Manual). Jordi el va escurçar als 7 primers el 28-12-2026.
+    private val CIGNE_4_4 = Example(1, "Saint-Saëns · El cigne", Meter.M6_8, 60, listOf(
+            s(7, "M", 6), s(7, "M", 6), s(9, "m7", 6), s(9, "m7", 3), s(2, "7", 3), s(7, "M", 6), s(7, "M", 6),
+            s(10, "dis7", 3), s(6, "7", 3), s(11, "m", 3), s(6, "7", 3), s(11, "m", 6)))
+
+    /** De la 4.4 a la 4.5: El cigne curt, només si no l'has canviat. */
+    private fun migrateFrom2(sessions: MutableList<Session>, accs: MutableList<Accompaniment>) {
+        val old = CIGNE_4_4; val new = ALL.first { it.name == old.name }
+        sessions.filter { it.name == old.name && it.chords == chordsOf(old) }.forEach { it.chords.clear(); it.chords.addAll(chordsOf(new)) }
+        accs.filter { it.name == old.name && it.steps == old.steps && it.meter == old.meter && it.tempo == old.tempo }
+            .forEach { it.steps.clear(); it.steps.addAll(new.steps) }
+    }
+
     /** Per al mode Manual: els acords en ordre, sense repetir el mateix dues vegades seguides. */
     fun chordsOf(e: Example): MutableList<Chord> = e.steps.mapNotNull { st -> st.type?.let { Chord(st.root, it) } }
         .fold(mutableListOf()) { acc, c -> if (acc.lastOrNull() != c) acc.add(c); acc }
@@ -89,6 +102,7 @@ object Examples {
     fun upgrade(done: Int, sessions: MutableList<Session>, accs: MutableList<Accompaniment>,
                 natural: Boolean, a4: Double) {
         if (done == 1) migrateFrom1(sessions, accs)
+        if (done in 1..2) migrateFrom2(sessions, accs)
         ALL.filter { it.since > done }.forEach { e ->
             if (sessions.none { it.name == e.name }) sessions.add(Session(e.name, chordsOf(e)))
             if (accs.none { it.name == e.name })
@@ -99,7 +113,7 @@ object Examples {
 
     /** Com quedaven les llistes a la 3.7, per a les proves. */
     fun asIn37(): Pair<MutableList<Session>, MutableList<Accompaniment>> {
-        val old = listOf(ALL[0], HAYDN_3_7, ALL[1])
+        val old = listOf(ALL[0], HAYDN_3_7, CIGNE_4_4)
         val names = OLD_NAMES.entries.associate { (k, v) -> v to k }
         return old.map { Session(names[it.name] ?: it.name, chordsOf(it)) }.toMutableList() to
             old.map { Accompaniment(name = names[it.name] ?: it.name, meter = it.meter, tempo = it.tempo, steps = it.steps.toMutableList()) }.toMutableList()

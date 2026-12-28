@@ -14,7 +14,8 @@ import android.widget.Spinner
  * tapava el primer requadre. Ara la barra forma part de la pantalla i només cal apartar-se de la barra
  * d'estat i de la de navegació, que el sistema diu exactament.
  */
-fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null) {
+/** tuner = és la pantalla de l'afinador: la icona del mig surt en taronja i cap pestanya queda marcada. */
+fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null, tuner: Boolean = false) {
     val bar = android.widget.Toolbar(this).apply {
         setBackgroundColor(getColor(R.color.celmat_card))
         setTitleTextColor(Celmat.ink(this@setScreen))
@@ -25,7 +26,21 @@ fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null) {
         setBackgroundColor(getColor(R.color.celmat_card))   // darrere la barra d'estat, del color de la barra
     }
     root.addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2))
-    if (mode != null) root.addView(Modes.tabs(this, mode), android.widget.LinearLayout.LayoutParams(-1, -2))
+    if (mode != null) {
+        // Icona llarga al mig de la barra: entra a l'afinador (o en surt, si ja hi ets).
+        val d = resources.displayMetrics.density
+        bar.addView(android.widget.ImageButton(this).apply {
+            setImageResource(R.drawable.ic_afinador)
+            imageTintList = android.content.res.ColorStateList.valueOf(if (tuner) Celmat.accent(this@setScreen) else Celmat.ink(this@setScreen))
+            val ripple = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+            setBackgroundResource(ripple.resourceId)
+            setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
+            contentDescription = if (tuner) "Surt de l'afinador" else "Afinador"
+            setOnClickListener { if (tuner) finish() else Modes.openTuner(this@setScreen, mode) }
+        }, android.widget.Toolbar.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+        root.addView(Modes.tabs(this, mode, tuner), android.widget.LinearLayout.LayoutParams(-1, -2))
+    }
     body.setBackgroundColor(getColor(R.color.celmat_window))
     root.addView(body, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
     applySystemBarPadding(root)

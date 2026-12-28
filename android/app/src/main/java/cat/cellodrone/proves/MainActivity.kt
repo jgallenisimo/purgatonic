@@ -37,6 +37,8 @@ class MainActivity : DroneActivity() {
     private lateinit var volumeBar: SeekBar
     private lateinit var prompt: TextView
     private lateinit var play: Button
+    private lateinit var updateCard: android.widget.LinearLayout
+    private lateinit var updateText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +50,20 @@ class MainActivity : DroneActivity() {
 
     private fun buildUi(): View {
         val content = vertical().apply { setPadding(pad, px(12), pad, pad) }
+
+        // Avís de versió nova (Updates): amagat fins que n'hi ha una.
+        updateCard = vertical().apply { visibility = View.GONE }
+        Celmat.card(updateCard)
+        updateCard.setPadding(pad, px(12), pad, px(12))
+        updateText = text("", 16f, bold = true)
+        updateCard.addView(updateText)
+        updateCard.addView(Button(this).apply {
+            text = "Baixa-la"; tag = Celmat.PRIMARY
+            setOnClickListener {
+                runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Updates.APK))) }
+            }
+        }, lp(MATCH, px(52)).apply { topMargin = px(8) })
+        content.addView(updateCard, lp(MATCH, WRAP).apply { bottomMargin = px(12) })
 
         // Targeta de l'acord que sona
         val card = vertical().apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -161,6 +177,13 @@ class MainActivity : DroneActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        Updates.known(this)?.let { showUpdate(it) } ?: run { updateCard.visibility = View.GONE }
+        Updates.check(this) { showUpdate(it) }
+    }
+
+    private fun showUpdate(v: String) {
+        updateText.text = "Hi ha una versió nova de Purgatònic ($v)"
+        updateCard.visibility = View.VISIBLE
     }
 
     // Barra de dalt: Ajustos, i al menú ⋮ el feedback i «Quant a l'app».

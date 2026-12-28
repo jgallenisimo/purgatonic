@@ -26,7 +26,7 @@ object Modes {
     private val SCREENS = listOf(MainActivity::class.java, SessionsActivity::class.java, ProgramatActivity::class.java)
 
     /** Pestanyes de dalt, sempre visibles, amb la definició del mode actual a sota. */
-    fun tabs(a: Activity, current: Int): View {
+    fun tabs(a: Activity, current: Int, tuner: Boolean = false): View {
         val d = a.resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()
         val box = LinearLayout(a).apply {
@@ -35,30 +35,48 @@ object Modes {
         }
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         NAMES.forEachIndexed { i, name ->
+            val on = i == current && !tuner
             val tab = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 isClickable = true; isFocusable = false
-                setOnClickListener { go(a, current, i) }
+                setOnClickListener { if (tuner) leaveTuner(a, i) else go(a, current, i) }
                 contentDescription = name
             }
             tab.addView(TextView(a).apply {
                 text = name; textSize = 16f; gravity = Gravity.CENTER
-                typeface = Celmat.font(a, if (i == current) 600 else 500)
-                setTextColor(if (i == current) Celmat.accent(a) else Celmat.muted(a))
+                typeface = Celmat.font(a, if (on) 600 else 500)
+                setTextColor(if (on) Celmat.accent(a) else Celmat.muted(a))
                 setPadding(0, px(10), 0, px(9))
             }, LinearLayout.LayoutParams(-1, -2))
             tab.addView(View(a).apply {
-                setBackgroundColor(if (i == current) Celmat.accent(a) else a.getColor(R.color.celmat_line))
-            }, LinearLayout.LayoutParams(-1, px(if (i == current) 3 else 1)))
+                setBackgroundColor(if (on) Celmat.accent(a) else a.getColor(R.color.celmat_line))
+            }, LinearLayout.LayoutParams(-1, px(if (on) 3 else 1)))
             row.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
         }
         box.addView(row)
         box.addView(TextView(a).apply {
-            text = DESCRIPTIONS[current]; textSize = 13f; tag = Celmat.MUTED
+            text = if (tuner) TUNER_DESCRIPTION else DESCRIPTIONS[current]; textSize = 13f; tag = Celmat.MUTED
             typeface = Celmat.font(a); setTextColor(Celmat.muted(a))
             setPadding(px(16), px(8), px(16), px(9))
         })
         return box
+    }
+
+    const val TUNER_DESCRIPTION = "Afinador: toca una nota i mira'n la desviació en cents. Toca la icona de dalt per sortir."
+
+    /** Obre l'afinador a sobre del mode actual (en sortir, s'hi torna). */
+    fun openTuner(a: Activity, current: Int) {
+        a.startActivity(Intent(a, TunerActivity::class.java).putExtra("mode", current).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        @Suppress("DEPRECATION") a.overridePendingTransition(0, 0)
+    }
+
+    /** Des de l'afinador, una pestanya porta a aquell mode: es torna a Lliure (la base) i, si cal, s'obre el mode. */
+    private fun leaveTuner(a: Activity, target: Int) {
+        val base = Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        if (target == FREE) a.startActivity(base)
+        else a.startActivities(arrayOf(base, Intent(a, SCREENS[target]).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)))
+        a.finish()
+        @Suppress("DEPRECATION") a.overridePendingTransition(0, 0)
     }
 
     /** Engranatge dels Ajustos a la barra de dalt, igual a les tres pestanyes. */

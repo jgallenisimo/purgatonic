@@ -11,8 +11,8 @@ android {
         applicationId = "cat.cellodrone.proves"
         minSdk = 29
         targetSdk = 35
-        versionCode = 44
-        versionName = "4.3"
+        versionCode = 47
+        versionName = "4.6"
     }
 
     buildTypes {

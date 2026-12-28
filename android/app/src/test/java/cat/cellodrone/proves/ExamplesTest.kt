@@ -11,7 +11,7 @@ class ExamplesTest {
             assertEquals(e.name, 0, total % e.meter.beats)
             assertTrue(e.name, e.steps.size <= Limits.CHORDS && e.name.length <= Limits.NAME)
         }
-        assertEquals(listOf(4, 9), Examples.ALL.map { e -> e.steps.sumOf { it.beats } / e.meter.beats })
+        assertEquals(listOf(4, 8), Examples.ALL.map { e -> e.steps.sumOf { it.beats } / e.meter.beats })
     }
 
     @Test fun primeraVegada() {
@@ -30,5 +30,8 @@ class ExamplesTest {
         Examples.upgrade(1, s, a, true, 442.0)
         assertEquals(listOf("Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne"), s.map { it.name })
         assertEquals(listOf("Bach · Preludi de la Suite 1", "Saint-Saëns · El cigne", mine.name), a.map { it.name })
+        // El cigne queda amb els 7 primers acords
+        assertEquals(7, s[1].chords.size)
+        assertEquals(Examples.ALL[1].steps, a[1].steps)
     }
 }

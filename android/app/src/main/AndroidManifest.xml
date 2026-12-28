@@ -3,6 +3,11 @@
 
     <!-- Sense permisos: ni micròfon ni internet (les ordres de veu es van treure a la 2.7). -->
 
+    <!-- Només per mirar a GitHub si hi ha una versió nova (Updates.kt). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Només a l'afinador, per sentir la nota en directe (TunerMic.kt). No es grava res. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:label="Purgatònic"
         android:icon="@mipmap/ic_launcher"
@@ -26,6 +31,10 @@
             android:name=".SessionActivity"
             android:label="Manual"
             android:configChanges="keyboard|keyboardHidden|navigation"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".TunerActivity"
+            android:label="Afinador"
             android:screenOrientation="portrait" />
         <activity
             android:name=".SettingsActivity"
