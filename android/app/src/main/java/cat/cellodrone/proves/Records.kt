@@ -16,12 +16,8 @@ data class Record(val millis: Long, val note: String, val target: String, val at
     val seconds: String get() = "%.1f".format(Locale.ROOT, millis / 1000.0).replace('.', ',') + " s"
     val date: String get() = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.ROOT).format(Date(at))
 
-    /** Text per compartir (WhatsApp, correu…): la marca, la posició, quan, i on baixar l'app. */
-    fun shareText(place: String? = null): String {
-        val ref = if (target == "0") "afinat" else "afinat a $target cents"
-        return "🎻 He mantingut el $note $ref durant $seconds seguits amb l'afinador de Purgatònic" +
-            (place?.let { " ($it)" } ?: "") + ".\n$date\n\nBaixa l'app gratis: https://jgallenisimo.github.io/purgatonic/instala/"
-    }
+    /** Text que acompanya la targeta en imatge: només on baixar l'app (Jordi: el temps escrit es podria falsejar). */
+    fun shareText() = "Baixa Purgatònic gratis: https://jgallenisimo.github.io/purgatonic/instala/"
 
     companion object {
         fun fromJson(j: JSONObject) = Record(j.optLong("ms"), j.optString("nota"), j.optString("objectiu"), j.optLong("quan"))

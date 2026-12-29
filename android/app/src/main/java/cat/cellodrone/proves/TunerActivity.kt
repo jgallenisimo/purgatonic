@@ -262,9 +262,15 @@ class TunerActivity : Activity() {
         balloon.postDelayed(hideBalloon, if (gold) 4000L else 2500L)
     }
 
+    /** Comparteix la marca com a imatge (no es pot falsejar escrivint); el text només diu on baixar l'app. */
     private fun share(r: Record, place: String? = null) {
+        val uri = ShareProvider.publishBytes(this, "purgatonic-repte.png", ShareCard.png(this, r, place))
         val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, r.shareText(place))
+            type = "image/png"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_TEXT, r.shareText())
+            clipData = android.content.ClipData.newRawUri("", uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(android.content.Intent.createChooser(send, "Comparteix la marca"))
     }

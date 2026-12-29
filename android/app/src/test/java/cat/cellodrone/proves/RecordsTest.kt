@@ -32,9 +32,8 @@ class RecordsTest {
     }
 
     @Test fun textPerCompartir() {
-        val t = Record(12_345, "sol4", "0", 0).shareText("el meu rècord")
-        assertTrue(t, t.contains("He mantingut el sol4 afinat durant 12,3 s seguits amb l'afinador de Purgatònic (el meu rècord)"))
+        val t = Record(12_345, "sol4", "0", 0).shareText()
         assertTrue(t, t.contains("https://jgallenisimo.github.io/purgatonic/instala/"))
-        assertTrue(Record(2000, "mi4", "−14", 0).shareText().contains("afinat a −14 cents"))
+        assertTrue(t, !t.contains("12,3"))                  // el temps només va a la imatge
     }
 }

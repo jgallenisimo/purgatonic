@@ -130,6 +130,8 @@ class CapturesTest {
         val bmp = Bitmap.createBitmap(w, inner.measuredHeight, Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { drawColor(t.getColor(R.color.celmat_window)); inner.draw(this) }
         File(out, "afinador-ranquing.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "targeta-record.png").writeBytes(ShareCard.png(t, Records.top(list)[0], "el meu rècord"))
+        File(out, "targeta-2a.png").writeBytes(ShareCard.png(t, Record(5_200, "la3", "+2", 1_767_000_000_000L), "2n del meu rànquing"))
     }
 
     @Test fun clar() = all("-clar")

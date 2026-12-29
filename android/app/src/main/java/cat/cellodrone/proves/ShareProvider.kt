@@ -24,6 +24,14 @@ class ShareProvider : ContentProvider() {
             File(dir, name).writeText(content)
             return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(name).build()
         }
+
+        /** Igual, per a fitxers binaris (la targeta en imatge del repte de l'afinador). */
+        fun publishBytes(ctx: Context, name: String, bytes: ByteArray): Uri {
+            val dir = File(ctx.cacheDir, "compartir").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            File(dir, name).writeBytes(bytes)
+            return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(name).build()
+        }
     }
 
     private fun fileFor(uri: Uri): File {
@@ -35,7 +43,7 @@ class ShareProvider : ContentProvider() {
 
     override fun onCreate() = true
 
-    override fun getType(uri: Uri) = "application/json"
+    override fun getType(uri: Uri) = if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else "application/json"
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         require(mode == "r") { "Només lectura" }
