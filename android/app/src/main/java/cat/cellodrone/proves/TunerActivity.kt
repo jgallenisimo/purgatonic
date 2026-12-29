@@ -40,7 +40,7 @@ class TunerActivity : Activity() {
         val mode = intent.getIntExtra("mode", Modes.FREE)
 
         val top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(12), px(16), 0) }
-        val dialCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        dialCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         Celmat.card(dialCard)
         dialCard.setPadding(0, px(8), 0, px(8))
         dial = TunerDial(this)
@@ -82,18 +82,24 @@ class TunerActivity : Activity() {
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         screen.addView(top)
         screen.addView(ScrollView(this).apply { addView(listBox) }, LinearLayout.LayoutParams(-1, 0, 1f))
-        setScreen(screen, mode = mode, tuner = true)
+        // Globus de les marques (sense finestra que s'hagi de tancar), a sobre de tot.
+        val frame = android.widget.FrameLayout(this)
+        frame.addView(screen, android.widget.FrameLayout.LayoutParams(-1, -1))
+        balloon = TextView(this).apply {
+            textSize = 16f; gravity = Gravity.CENTER; visibility = View.GONE; elevation = 8 * dp
+            setPadding(px(18), px(12), px(18), px(12))
+        }
+        frame.addView(balloon, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = px(20); leftMargin = px(16); rightMargin = px(16)
+        })
+        setScreen(frame, mode = mode, tuner = true)
         AboutMenu.showVersionInTitle(this)
         Celmat.style(findViewById(android.R.id.content))
         fillList(Tonality.ROOTS[initial])
         setChallenge(Drone.prefs.getBoolean(PREF_CHALLENGE, false))
     }
 
-    private var rootPc = 0
-
     private fun fillList(root: Tonality.Root) {
-        rootPc = root.pc
-        streak(false, null)
         listBox.removeAllViews()
         selected = null; setTarget(null, null)
         Tonality.chords(root).forEachIndexed { i, ch ->
@@ -151,8 +157,9 @@ class TunerActivity : Activity() {
         if (q == null || abs(cents - q) > 0.35) shownStep = Math.round(cents * 2) / 2.0
         dial.setReading("${r.noteName}${r.octave}", shownStep)
         val step = shownStep
-        // Repte només amb la fonamental triada (Jordi): la nota ha de ser aquesta i entre −0,5 i +0,5 cents.
-        streak(step != null && (r.midi % 12) == rootPc && abs(step) <= Records.GREEN_CENTS, "${r.noteName}${r.octave}")
+        // Repte amb qualsevol nota (Jordi, 29-12-2026), en verd igual que al dial: entre −0,5 i +0,5 cents
+        // de l'objectiu triat (per exemple −14) o, si no n'hi ha, de la nota temperada.
+        streak(step != null && abs(step - (targetCents ?: 0.0)) <= Records.GREEN_CENTS, "${r.noteName}${r.octave}")
     }
 
     // ---------------------------------------------------------------- repte
@@ -163,7 +170,16 @@ class TunerActivity : Activity() {
     private var greenSince = 0L          // 0 = ara no és en verd
     private var greenNote = ""
 
-    private fun setTarget(cents: Double?, name: String?) = dial.setTarget(cents, name)
+    private var targetCents: Double? = null
+    private var targetLabel = "0"
+
+    private fun setTarget(cents: Double?, name: String?) {
+        dial.setTarget(cents, name)
+        streak(false, null)                  // canviar la referència tanca el temps que corria
+        targetCents = cents
+        val c = (cents ?: 0.0).roundToInt()
+        targetLabel = if (c > 0) "+$c" else if (c < 0) "−${-c}" else "0"
+    }
 
     private fun setChallenge(on: Boolean) {
         challengeOn = on
@@ -176,7 +192,7 @@ class TunerActivity : Activity() {
     }
 
     private fun showTimer(ms: Long) {
-        val best = Records.load(Drone.prefs).firstOrNull()
+        val best = Records.top(Records.load(Drone.prefs)).firstOrNull()
         timerText.text = "%.1f s".format(java.util.Locale.ROOT, ms / 1000.0).replace('.', ',') +
             (best?.let { "   ·   rècord ${it.seconds}" } ?: "")
         timerText.setTextColor(if (ms > 0) 0xFF2E9E5B.toInt() else Celmat.muted(this))
@@ -195,44 +211,74 @@ class TunerActivity : Activity() {
         if (greenSince == 0L) return
         val ms = now - greenSince
         greenSince = 0L
-        val list = Records.load(Drone.prefs)
-        val r = Record(ms, greenNote, "0", System.currentTimeMillis())
-        val (updated, pos) = Records.insert(list, r)
-        if (pos >= 0) Records.save(Drone.prefs, updated)
+        val r = Record(ms, greenNote, targetLabel, System.currentTimeMillis())
+        val res = Records.insert(Records.load(Drone.prefs), r)
         showTimer(0L)
-        if (pos == 0) celebrate(r)
-        else if (pos > 0) android.widget.Toast.makeText(this, "${r.seconds}: ${pos + 1}a posició del rànquing", android.widget.Toast.LENGTH_SHORT).show()
-    }
-
-    private fun celebrate(r: Record) {
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Rècord nou: ${r.seconds}")
-            .setMessage("Has mantingut el ${r.note} en verd (${r.target} cents) durant ${r.seconds} seguits.\n${r.date}")
-            .setPositiveButton("Comparteix") { _, _ -> share(r) }
-            .setNegativeButton("Tanca", null)
-            .show()
-    }
-
-    private fun share(r: Record) {
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, r.shareText())
+        if (res.absolute < 0 && res.inNote < 0) return
+        Records.save(Drone.prefs, res.list)
+        val text = when {
+            res.absolute == 0 -> "🏆  Rècord!  ${r.seconds} · ${r.note}"
+            res.absolute > 0 -> "${r.seconds} · ${r.note} · ${ordinal(res.absolute + 1)} del rànquing"
+            else -> "${r.seconds} · ${ordinal(res.inNote + 1)} de ${r.note}"
         }
-        startActivity(android.content.Intent.createChooser(send, "Comparteix el rècord"))
+        showBalloon(text, gold = res.absolute == 0, r = r, place = place(res, r))
+    }
+
+    private fun ordinal(n: Int) = when (n) { 1 -> "1r"; 2 -> "2n"; 3 -> "3r"; 4 -> "4t"; else -> "${n}è" }
+
+    private fun place(res: Records.Result, r: Record): String? = when {
+        res.absolute == 0 -> "el meu rècord"
+        res.absolute > 0 -> "${ordinal(res.absolute + 1)} del meu rànquing"
+        res.inNote >= 0 -> "${ordinal(res.inNote + 1)} amb el ${r.note}"
+        else -> null
+    }
+
+    private lateinit var balloon: TextView
+    private lateinit var dialCard: LinearLayout
+    private val hideBalloon = Runnable { balloon.animate().alpha(0f).setDuration(250).withEndAction { balloon.visibility = View.GONE } }
+
+    /** Globus amb la marca: daurat i 4 s si és rècord, normal i 2,5 s si no. Tocar-lo la comparteix. */
+    private fun showBalloon(text: String, gold: Boolean, r: Record, place: String?) {
+        balloon.removeCallbacks(hideBalloon)
+        balloon.text = "$text\nToca per compartir-ho"
+        balloon.setTextColor(if (gold) 0xFF3A2A00.toInt() else Celmat.ink(this))
+        balloon.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 22 * dp
+            if (gold) {
+                colors = intArrayOf(0xFFFFE08A.toInt(), 0xFFE0A526.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+                setStroke(px(2), 0xFFB8860B.toInt())
+            } else { setColor(getColor(R.color.celmat_card)); setStroke(px(1), getColor(R.color.celmat_line)) }
+        }
+        balloon.setOnClickListener { share(r, place) }
+        balloon.alpha = 0f; balloon.visibility = View.VISIBLE
+        // A sota del dial, sobre el comptador, perquè no tapi els cents.
+        balloon.post {
+            val f = IntArray(2).also { (balloon.parent as View).getLocationInWindow(it) }
+            val c = IntArray(2).also { dialCard.getLocationInWindow(it) }
+            balloon.translationY = (c[1] - f[1] + dialCard.height - balloon.height + px(10)).toFloat().coerceAtLeast(0f)
+        }
+        balloon.animate().alpha(1f).setDuration(200).start()
+        balloon.postDelayed(hideBalloon, if (gold) 4000L else 2500L)
+    }
+
+    private fun share(r: Record, place: String? = null) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, r.shareText(place))
+        }
+        startActivity(android.content.Intent.createChooser(send, "Comparteix la marca"))
     }
 
     private fun showRanking() {
         val list = Records.load(Drone.prefs)
-        val b = android.app.AlertDialog.Builder(this).setTitle(if (list.isEmpty()) "Rànquing" else "Rànquing (toca un temps per compartir-lo)")
-        if (list.isEmpty()) b.setMessage("Encara no hi ha cap temps. Activa el repte i mantén la fonamental entre −0,5 i +0,5 cents almenys 1 segon.")
-        else {
-            b.setItems(list.mapIndexed { i, r -> "${i + 1}. ${r.seconds} · ${r.note} (${r.target}) · ${r.date}" }.toTypedArray()) { _, i -> share(list[i]) }
-            b.setNeutralButton("Esborra'l") { _, _ ->
-                android.app.AlertDialog.Builder(this).setMessage("Vols esborrar tot el rànquing?")
-                    .setPositiveButton("Esborra") { _, _ -> Records.save(Drone.prefs, emptyList()); showTimer(0L) }
-                    .setNegativeButton("Cancel·la", null).show()
-            }
+        val dialog = android.app.AlertDialog.Builder(this)
+        dialog.setView(RankingView.build(this, list) { r, place -> share(r, place) })
+        if (list.isNotEmpty()) dialog.setNeutralButton("Esborra'l") { _, _ ->
+            android.app.AlertDialog.Builder(this).setMessage("Vols esborrar tot el rànquing?")
+                .setPositiveButton("Esborra") { _, _ -> Records.save(Drone.prefs, emptyList()); showTimer(0L) }
+                .setNegativeButton("Cancel·la", null).show()
         }
-        b.setNegativeButton("Tanca", null).show()
+        dialog.setPositiveButton("Tanca", null).show()
     }
 
     private var shownStep: Double? = null

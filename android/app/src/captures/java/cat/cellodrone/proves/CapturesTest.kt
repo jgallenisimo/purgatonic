@@ -105,6 +105,31 @@ class CapturesTest {
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(4200))
         onHz.invoke(t, hz)
         shoot(t, "afinador-repte")
+        // Acaba la marca (4,2 s > 12,3 s? no: entra 2a del rànquing) → globus normal; després un rècord → globus daurat.
+        val streak = TunerActivity::class.java.getDeclaredMethod("streak", Boolean::class.javaPrimitiveType, String::class.java).apply { isAccessible = true }
+        streak.invoke(t, false, null)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+        shoot(t, "afinador-globus")
+        repeat(3) { onHz.invoke(t, hz) }
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(15_600))
+        onHz.invoke(t, hz)
+        streak.invoke(t, false, null)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+        shoot(t, "afinador-globus-record")
+        // Rànquing amb unes quantes marques
+        var list = Records.load(prefs)
+        listOf(9_800L to "sol3", 7_400L to "re3", 6_100L to "sol3", 5_200L to "la3", 3_300L to "re3", 2_100L to "sol3", 1_800L to "la3")
+            .forEachIndexed { i, (ms, n) -> list = Records.insert(list, Record(ms, n, if (i == 3) "+2" else "0", 1_767_000_000_000L + i * 3_600_000L)).list }
+        val v = RankingView.build(t, list) { _, _ -> }
+        val d = t.resources.displayMetrics.density
+        val w = (340 * d).toInt()
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val inner = (v as android.view.ViewGroup).getChildAt(0)
+        inner.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        inner.layout(0, 0, w, inner.measuredHeight)
+        val bmp = Bitmap.createBitmap(w, inner.measuredHeight, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).apply { drawColor(t.getColor(R.color.celmat_window)); inner.draw(this) }
+        File(out, "afinador-ranquing.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun clar() = all("-clar")
