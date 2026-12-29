@@ -42,7 +42,11 @@ object ShareCard {
 
         // Remolí sobre un disc clar (el dibuix és negre i taronja)
         cv.drawCircle(cx, 220f, 105f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF4F2F0.toInt() })
-        c.getDrawable(R.drawable.ic_launcher_foreground)?.let { d ->
+        // Sempre els colors del tema clar: en mode fosc el remolí és clar i no es veuria sobre el disc clar.
+        val light = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or android.content.res.Configuration.UI_MODE_NIGHT_NO
+        })
+        light.getDrawable(R.drawable.ic_launcher_foreground)?.let { d ->
             d.setBounds((cx - 160).toInt(), 60, (cx + 160).toInt(), 380); d.draw(cv)
         }
         cv.drawText("PURGATÒNIC", cx, 400f, text(40f, 600, GOLD, 0.3f))
@@ -54,32 +58,48 @@ object ShareCard {
             place == "el meu rècord" -> "🏆  Rècord"
             else -> place.replaceFirstChar { it.uppercase() }.replace("del meu", "del")
         }
-        cv.drawText(title, cx, 600f, text(58f, 600, GOLD_LIGHT))
+        cv.drawText(title, cx, 570f, text(58f, 600, GOLD_LIGHT))
 
         // Temps
         val time = text(250f, 600, GOLD).apply {
-            shader = LinearGradient(0f, 620f, 0f, 820f, intArrayOf(GOLD_LIGHT, GOLD, GOLD_DARK), null, Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 590f, 0f, 790f, intArrayOf(GOLD_LIGHT, GOLD, GOLD_DARK), null, Shader.TileMode.CLAMP)
         }
         val num = r.seconds.removeSuffix(" s")
         val unit = text(90f, 400, GOLD).apply { textAlign = Paint.Align.LEFT }
         time.textAlign = Paint.Align.LEFT
         val start = cx - (time.measureText(num) + 24f + unit.measureText("s")) / 2
-        cv.drawText(num, start, 830f, time)
-        cv.drawText("s", start + time.measureText(num) + 24f, 830f, unit)
+        cv.drawText(num, start, 800f, time)
+        cv.drawText("s", start + time.measureText(num) + 24f, 800f, unit)
 
-        cv.drawText("seguits en verd", cx, 930f, text(40f, 400, 0xFFE8E4DE.toInt()))
+        cv.drawText("seguits en verd", cx, 890f, text(40f, 400, 0xFFE8E4DE.toInt()))
 
         // Nota
         val ref = if (r.target == "0") "afinat" else "objectiu ${r.target} cents"
-        cv.drawText(r.note, cx, 1040f, text(96f, 600, 0xFFFFFFFF.toInt()))
-        cv.drawText("$ref  ·  entre −0,5 i +0,5 cents", cx, 1100f, text(34f, 400, 0xFFB5B0A8.toInt()))
+        cv.drawText(r.note, cx, 1000f, text(96f, 600, 0xFFFFFFFF.toInt()))
+        cv.drawText("$ref  ·  entre −0,5 i +0,5 cents", cx, 1055f, text(34f, 400, 0xFFB5B0A8.toInt()))
 
-        // Data
-        cv.drawLine(cx - 180f, 1170f, cx + 180f, 1170f, Paint().apply { color = GOLD_DARK; strokeWidth = 2f })
-        cv.drawText(r.date, cx, 1225f, text(38f, 400, 0xFFE8E4DE.toInt()))
-        // Per a qui té una versió antiga (Jordi)
-        cv.drawText("No tens aquest repte? Actualitza Purgatònic.", cx, 1285f, text(30f, 400, 0xFF8C8780.toInt()))
+        // Peu: data i text a l'esquerra, QR per baixar l'app a la dreta
+        cv.drawLine(90f, 1105f, W - 90f, 1105f, Paint().apply { color = GOLD_DARK; strokeWidth = 2f })
+        fun left(size: Float, weight: Int, color: Int) = text(size, weight, color).apply { textAlign = Paint.Align.LEFT }
+        cv.drawText(r.date, 90f, 1180f, left(38f, 400, 0xFFE8E4DE.toInt()))
+        cv.drawText("No tens aquest repte? Actualitza Purgatònic.", 90f, 1228f, left(28f, 400, 0xFF8C8780.toInt()))
+        cv.drawText("Escaneja el codi per baixar-la", 90f, 1268f, left(28f, 600, GOLD))
+        drawQr(cv, DOWNLOAD, RectF(W - 90f - 165f, 1125f, W - 90f, 1290f))
         return bmp
+    }
+
+    const val DOWNLOAD = "https://jgallenisimo.github.io/purgatonic/instala/"
+
+    /** QR sobre fons clar (amb marge), perquè es llegeixi bé encara que la targeta sigui fosca. */
+    private fun drawQr(cv: Canvas, text: String, box: RectF) {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M))
+        cv.drawRoundRect(box, 14f, 14f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF4F2F0.toInt() })
+        val pad = 12f
+        val cell = (box.width() - 2 * pad) / m.width
+        val ink = Paint().apply { color = 0xFF111111.toInt() }
+        for (y in 0 until m.height) for (x in 0 until m.width) if (m.get(x, y))
+            cv.drawRect(box.left + pad + x * cell, box.top + pad + y * cell, box.left + pad + (x + 1) * cell + 0.5f, box.top + pad + (y + 1) * cell + 0.5f, ink)
     }
 
     fun png(c: Context, r: Record, place: String?): ByteArray =

@@ -132,6 +132,17 @@ class CapturesTest {
         File(out, "afinador-ranquing.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         File(out, "targeta-record.png").writeBytes(ShareCard.png(t, Records.top(list)[0], "el meu rècord"))
         File(out, "targeta-2a.png").writeBytes(ShareCard.png(t, Record(5_200, "la3", "+2", 1_767_000_000_000L), "2n del meu rànquing"))
+        // El QR de la imatge final s'ha de poder llegir i ha de dur a la pàgina de baixada.
+        val card = ShareCard.render(t, Records.top(list)[0], "el meu rècord")
+        val px = IntArray(card.width * card.height).also { card.getPixels(it, 0, card.width, 0, 0, card.width, card.height) }
+        val read = com.google.zxing.qrcode.QRCodeReader().decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(
+            com.google.zxing.RGBLuminanceSource(card.width, card.height, px))))
+        check(read.text == ShareCard.DOWNLOAD) { read.text }
+        // També en mode fosc el remolí ha de ser fosc
+        val night = t.createConfigurationContext(android.content.res.Configuration(t.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or android.content.res.Configuration.UI_MODE_NIGHT_YES })
+        check(night.getColor(R.color.icona_tinta) == 0xFFF4F2F0.toInt())   // el cas del mòbil de Jordi
+        File(out, "targeta-fosc.png").writeBytes(ShareCard.png(night, Records.top(list)[0], "el meu rècord"))
     }
 
     @Test fun clar() = all("-clar")

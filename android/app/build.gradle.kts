@@ -11,8 +11,8 @@ android {
         applicationId = "cat.cellodrone.proves"
         minSdk = 29
         targetSdk = 35
-        versionCode = 50
-        versionName = "4.9"
+        versionCode = 51
+        versionName = "5.0"
     }
 
     buildTypes {
@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")   // QR de la targeta del repte (només codifica)
     testImplementation("junit:junit:4.13.2")
     if (project.hasProperty("captures")) testImplementation("org.robolectric:robolectric:4.14.1")
     else testImplementation("org.json:json:20240303")   // org.json real per a les proves unitàries
