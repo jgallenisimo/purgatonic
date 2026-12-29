@@ -52,6 +52,18 @@ class TunerActivity : Activity() {
         dialCard.addView(micNote)
         top.addView(dialCard, LinearLayout.LayoutParams(-1, -2))
 
+        // Repte: comptador del temps seguit en verd, i rànquing (es pot activar i desactivar).
+        timerText = TextView(this).apply {
+            textSize = 22f; gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, px(6))
+        }
+        dialCard.addView(timerText)
+        val challengeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, px(8), 0, 0) }
+        challengeButton = Button(this).apply { setOnClickListener { setChallenge(!challengeOn) } }
+        challengeRow.addView(challengeButton, LinearLayout.LayoutParams(0, px(48), 1f).apply { rightMargin = px(4) })
+        challengeRow.addView(Button(this).apply { text = "Rànquing"; setOnClickListener { showRanking() } },
+            LinearLayout.LayoutParams(0, px(48), 1f))
+        top.addView(challengeRow)
+
         val rootRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(px(4), px(10), 0, px(4)) }
         rootRow.addView(TextView(this).apply { text = "Fonamental"; textSize = 16f; setPadding(0, 0, px(12), 0) })
         val prefs = Drone.prefs
@@ -74,11 +86,16 @@ class TunerActivity : Activity() {
         AboutMenu.showVersionInTitle(this)
         Celmat.style(findViewById(android.R.id.content))
         fillList(Tonality.ROOTS[initial])
+        setChallenge(Drone.prefs.getBoolean(PREF_CHALLENGE, false))
     }
 
+    private var rootPc = 0
+
     private fun fillList(root: Tonality.Root) {
+        rootPc = root.pc
+        streak(false, null)
         listBox.removeAllViews()
-        selected = null; dial.setTarget(null, null)
+        selected = null; setTarget(null, null)
         Tonality.chords(root).forEachIndexed { i, ch ->
             val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             Celmat.card(card)
@@ -109,15 +126,15 @@ class TunerActivity : Activity() {
     /** Una nota tocada és l'objectiu del dial (una altra vegada: es treu). */
     private fun pick(b: Button, n: Tonality.Note) {
         selected?.let { Celmat.button(it, false) }
-        if (selected === b) { selected = null; dial.setTarget(null, null); return }
+        if (selected === b) { selected = null; setTarget(null, null); return }
         selected = b
         Celmat.button(b, true)
-        dial.setTarget(n.cents, n.name)
+        setTarget(n.cents, n.name)
     }
 
     private fun onHz(hz: Double?) {
         if (hz == null) {
-            if (++misses >= 6) { recent.clear(); lastMidi = -1; shownStep = null; dial.setReading(null, null) }
+            if (++misses >= 6) { recent.clear(); lastMidi = -1; shownStep = null; dial.setReading(null, null); streak(false, null) }
             return
         }
         misses = 0
@@ -133,6 +150,89 @@ class TunerActivity : Activity() {
         val q = shownStep
         if (q == null || abs(cents - q) > 0.35) shownStep = Math.round(cents * 2) / 2.0
         dial.setReading("${r.noteName}${r.octave}", shownStep)
+        val step = shownStep
+        // Repte només amb la fonamental triada (Jordi): la nota ha de ser aquesta i entre −0,5 i +0,5 cents.
+        streak(step != null && (r.midi % 12) == rootPc && abs(step) <= Records.GREEN_CENTS, "${r.noteName}${r.octave}")
+    }
+
+    // ---------------------------------------------------------------- repte
+
+    private lateinit var timerText: TextView
+    private lateinit var challengeButton: Button
+    private var challengeOn = false
+    private var greenSince = 0L          // 0 = ara no és en verd
+    private var greenNote = ""
+
+    private fun setTarget(cents: Double?, name: String?) = dial.setTarget(cents, name)
+
+    private fun setChallenge(on: Boolean) {
+        challengeOn = on
+        Drone.prefs.edit().putBoolean(PREF_CHALLENGE, on).apply()
+        challengeButton.text = if (on) "Repte: activat" else "Repte: desactivat"
+        Celmat.button(challengeButton, on)
+        greenSince = 0L
+        timerText.visibility = if (on) View.VISIBLE else View.GONE
+        showTimer(0L)
+    }
+
+    private fun showTimer(ms: Long) {
+        val best = Records.load(Drone.prefs).firstOrNull()
+        timerText.text = "%.1f s".format(java.util.Locale.ROOT, ms / 1000.0).replace('.', ',') +
+            (best?.let { "   ·   rècord ${it.seconds}" } ?: "")
+        timerText.setTextColor(if (ms > 0) 0xFF2E9E5B.toInt() else Celmat.muted(this))
+    }
+
+    /** Porta el compte del temps seguit en verd. En acabar, si dura prou, entra al rànquing. */
+    private fun streak(green: Boolean, note: String?) {
+        if (!challengeOn) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (green) {
+            if (greenSince != 0L && note != greenNote) streak(false, null)   // una altra nota: el temps anterior es tanca
+            if (greenSince == 0L) { greenSince = now; greenNote = note ?: "" }
+            showTimer(now - greenSince)
+            return
+        }
+        if (greenSince == 0L) return
+        val ms = now - greenSince
+        greenSince = 0L
+        val list = Records.load(Drone.prefs)
+        val r = Record(ms, greenNote, "0", System.currentTimeMillis())
+        val (updated, pos) = Records.insert(list, r)
+        if (pos >= 0) Records.save(Drone.prefs, updated)
+        showTimer(0L)
+        if (pos == 0) celebrate(r)
+        else if (pos > 0) android.widget.Toast.makeText(this, "${r.seconds}: ${pos + 1}a posició del rànquing", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun celebrate(r: Record) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Rècord nou: ${r.seconds}")
+            .setMessage("Has mantingut el ${r.note} en verd (${r.target} cents) durant ${r.seconds} seguits.\n${r.date}")
+            .setPositiveButton("Comparteix") { _, _ -> share(r) }
+            .setNegativeButton("Tanca", null)
+            .show()
+    }
+
+    private fun share(r: Record) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, r.shareText())
+        }
+        startActivity(android.content.Intent.createChooser(send, "Comparteix el rècord"))
+    }
+
+    private fun showRanking() {
+        val list = Records.load(Drone.prefs)
+        val b = android.app.AlertDialog.Builder(this).setTitle(if (list.isEmpty()) "Rànquing" else "Rànquing (toca un temps per compartir-lo)")
+        if (list.isEmpty()) b.setMessage("Encara no hi ha cap temps. Activa el repte i mantén la fonamental entre −0,5 i +0,5 cents almenys 1 segon.")
+        else {
+            b.setItems(list.mapIndexed { i, r -> "${i + 1}. ${r.seconds} · ${r.note} (${r.target}) · ${r.date}" }.toTypedArray()) { _, i -> share(list[i]) }
+            b.setNeutralButton("Esborra'l") { _, _ ->
+                android.app.AlertDialog.Builder(this).setMessage("Vols esborrar tot el rànquing?")
+                    .setPositiveButton("Esborra") { _, _ -> Records.save(Drone.prefs, emptyList()); showTimer(0L) }
+                    .setNegativeButton("Cancel·la", null).show()
+            }
+        }
+        b.setNegativeButton("Tanca", null).show()
     }
 
     private var shownStep: Double? = null
@@ -163,6 +263,7 @@ class TunerActivity : Activity() {
 
     override fun onPause() {
         mic?.stop()
+        streak(false, null)
         super.onPause()
     }
 
@@ -174,5 +275,6 @@ class TunerActivity : Activity() {
     companion object {
         private const val REQUEST_MIC = 50
         private const val PREF_ROOT = "afinador_fonamental"
+        private const val PREF_CHALLENGE = "afinador_repte"
     }
 }

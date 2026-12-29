@@ -13,7 +13,7 @@ object AboutMenu {
 
     private const val ABOUT = """Eina gratuïta per afinar amb un drone d'acords en tres modes: Lliure (el so es manté), Manual (passes d'acord quan vols) i Programat (amb tempo, compàs i metrònom), i un afinador que mostra la desviació en cents. Sense anuncis i sense comptes.
 
-Privacitat: l'app no recull ni envia cap dada teva. Només fa servir el micròfon a l'afinador, per sentir la nota en directe: no grava ni desa res. Només es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). Les seqüències es guarden només en aquest dispositiu i només en surten si tu les comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
+Privacitat: l'app no recull ni envia cap dada teva. Només fa servir el micròfon a l'afinador, per sentir la nota en directe: no grava ni desa res. Només es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). Les seqüències i els rècords de l'afinador es guarden només en aquest dispositiu i només en surten si tu les comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
 
 Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:
 

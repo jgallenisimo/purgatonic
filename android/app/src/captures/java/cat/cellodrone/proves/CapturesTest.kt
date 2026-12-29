@@ -92,6 +92,21 @@ class CapturesTest {
         shoot(t, name)
     }
 
+    /** Repte activat, amb 4,2 s seguits de do4 i un rècord desat. */
+    @Test fun afinadorRepte() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = app.getSharedPreferences("ajustos", 0)
+        Records.save(prefs, listOf(Record(12_300, "do3", "0", 0)))
+        prefs.edit().putBoolean("afinador_repte", true).commit()
+        val t = Robolectric.buildActivity(TunerActivity::class.java).setup().get()
+        val onHz = TunerActivity::class.java.getDeclaredMethod("onHz", java.lang.Double::class.java).apply { isAccessible = true }
+        val hz = 442.0 * Math.pow(2.0, (-9 * 100 + 0.2) / 1200)        // do4 a +0,2 cents
+        repeat(5) { onHz.invoke(t, hz) }
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(4200))
+        onHz.invoke(t, hz)
+        shoot(t, "afinador-repte")
+    }
+
     @Test fun clar() = all("-clar")
 
     @Config(qualifiers = "+night")
