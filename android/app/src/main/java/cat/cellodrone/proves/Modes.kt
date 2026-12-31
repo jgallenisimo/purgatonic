@@ -23,10 +23,10 @@ object Modes {
         "Prepares una seqüència d'acords i passes al següent quan vols, amb el pedal o tocant la pantalla.",
         "Prepares una seqüència d'acords i l'app avança sola seguint el tempo i el compàs, amb el metrònom.",
     )
-    private val SCREENS = listOf(MainActivity::class.java, SessionsActivity::class.java, ProgramatActivity::class.java)
+    private val SCREENS = listOf(FreeActivity::class.java, SessionsActivity::class.java, ProgramatActivity::class.java)
 
     /** Pestanyes de dalt, sempre visibles, amb la definició del mode actual a sota. */
-    fun tabs(a: Activity, current: Int, tuner: Boolean = false): View {
+    fun tabs(a: Activity, current: Int): View {
         val d = a.resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()
         val box = LinearLayout(a).apply {
@@ -35,11 +35,11 @@ object Modes {
         }
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         NAMES.forEachIndexed { i, name ->
-            val on = i == current && !tuner
+            val on = i == current
             val tab = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 isClickable = true; isFocusable = false
-                setOnClickListener { if (tuner) leaveTuner(a, i) else go(a, current, i) }
+                setOnClickListener { go(a, current, i) }
                 contentDescription = name
             }
             tab.addView(TextView(a).apply {
@@ -55,46 +55,31 @@ object Modes {
         }
         box.addView(row)
         box.addView(TextView(a).apply {
-            text = if (tuner) TUNER_DESCRIPTION else DESCRIPTIONS[current]; textSize = 13f; tag = Celmat.MUTED
+            text = DESCRIPTIONS[current]; textSize = 13f; tag = Celmat.MUTED
             typeface = Celmat.font(a); setTextColor(Celmat.muted(a))
             setPadding(px(16), px(8), px(16), px(9))
         })
         return box
     }
 
-    const val TUNER_DESCRIPTION = "Afinador: toca una nota i mira'n la desviació en cents. Toca la icona de dalt per sortir."
-
-    /** Obre l'afinador a sobre del mode actual (en sortir, s'hi torna). */
-    fun openTuner(a: Activity, current: Int) {
-        a.startActivity(Intent(a, TunerActivity::class.java).putExtra("mode", current).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
-        @Suppress("DEPRECATION") a.overridePendingTransition(0, 0)
-    }
-
-    /** Des de l'afinador, una pestanya porta a aquell mode: es torna a Lliure (la base) i, si cal, s'obre el mode. */
-    private fun leaveTuner(a: Activity, target: Int) {
-        val base = Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        if (target == FREE) a.startActivity(base)
-        else a.startActivities(arrayOf(base, Intent(a, SCREENS[target]).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)))
-        a.finish()
-        @Suppress("DEPRECATION") a.overridePendingTransition(0, 0)
-    }
-
-    /** Engranatge dels Ajustos a la barra de dalt, igual a les tres pestanyes. */
+    /** Engranatge dels Ajustos a la barra de dalt, igual a totes les pantalles principals. */
     const val MENU_SETTINGS = 11
     fun addSettings(menu: android.view.Menu) {
         menu.add(android.view.Menu.NONE, MENU_SETTINGS, android.view.Menu.NONE, "Ajustos").setIcon(R.drawable.ic_ajustos)
             .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
     }
-    fun handleSettings(a: Activity, item: android.view.MenuItem): Boolean {
+    /** Els Ajustos i la fletxa de dalt. inner: és un repte, i la fletxa torna a la llista de reptes. */
+    fun handleSettings(a: Activity, item: android.view.MenuItem, inner: Boolean = false): Boolean {
+        if (item.itemId == android.R.id.home) { Section.up(a, inner); return true }
         if (item.itemId != MENU_SETTINGS) return false
         a.startActivity(Intent(a, SettingsActivity::class.java)); return true
     }
 
-    /** Canvia de mode. Lliure és la pantalla de base: els altres dos s'obren a sobre i, en sortir, s'hi torna. */
+    /** Canvia de mode. Lliure és la base dels Drons: els altres dos s'obren a sobre i, en sortir, s'hi torna. */
     fun go(a: Activity, current: Int, target: Int) {
         if (target == current) return
         if (target == FREE) {
-            if (a.isTaskRoot) a.startActivity(Intent(a, MainActivity::class.java))
+            if (a.isTaskRoot) a.startActivity(Intent(a, FreeActivity::class.java))
         } else {
             a.startActivity(Intent(a, SCREENS[target]).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         }

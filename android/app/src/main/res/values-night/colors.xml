@@ -11,4 +11,11 @@
     <color name="celmat_muted">#A3A3A3</color>
     <color name="celmat_line">#2A2A2A</color>
     <color name="celmat_zone">#211E1B</color>
+    <!-- Targetes grosses de la pàgina inicial (Doors.kt) -->
+    <color name="porta_fosca">#1C1A18</color>
+    <color name="porta_fosca_tinta">#F4F2F0</color>
+    <color name="porta_fosca_gris">#A3A3A3</color>
+    <color name="porta_accent">#3A1608</color>
+    <color name="porta_accent_tinta">#F4F2F0</color>
+    <color name="porta_marques">#5A544E</color>
 </resources>

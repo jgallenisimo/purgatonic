@@ -1,10 +1,10 @@
 # Purgatònic
 
-Drone d'acords per afinar, en afinació TEMPERADA o NATURAL. De Jordi Gallén.
+Una eina per aprendre a afinar: afinador, drons i reptes d'afinació, en afinació TEMPERADA o JUSTA. De Jordi Gallén.
 
 - `nucli/`: acords, afinacions i síntesi en Kotlin, sense dependre de cap plataforma. Es compila a JavaScript per a la web.
-- `web/`: la versió web (HTML, CSS i JavaScript, sense biblioteques), amb els modes Lliure, Manual i Programat. Els fitxers de seqüències (`sequencies.js`) són els mateixos que els de l'app Android.
-- `android/`: l'app Android (5.0). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
+- `web/`: la versió web, amb els drons (HTML, CSS i JavaScript, sense biblioteques), amb els modes Lliure, Manual i Programat. Els fitxers de seqüències (`sequencies.js`) són els mateixos que els de l'app Android.
+- `android/`: l'app Android (5.1): afinador, drons i reptes (una nota, escales i arpegis). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
 
 ## Compilar
 
@@ -13,4 +13,4 @@ Drone d'acords per afinar, en afinació TEMPERADA o NATURAL. De Jordi Gallén.
 - Proves del nucli: `gradle :nucli:jvmTest`
 - Android: `cd android && gradle :app:assembleRelease` (cal l'SDK d'Android).
 
-La lletra Jost es distribueix amb la llicència OFL (`web/LICENSE-Jost-OFL.txt`).
+La lletra Jost es distribueix amb la llicència OFL (`web/LICENSE-Jost-OFL.txt`), amb els signes ♭ i ♯ de Noto Music.

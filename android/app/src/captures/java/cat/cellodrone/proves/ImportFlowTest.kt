@@ -24,12 +24,17 @@ class ImportFlowTest {
     private fun programmed() = AccompanimentStore(File(app.filesDir, "acompanyaments.json")).load()
     private fun manual() = SessionStore(File(app.filesDir, "sessions.json")).load()
 
-    private fun open(text: String): AccompanimentActivity {
+    private fun open(text: String): ProgramatActivity {
         ShadowAlertDialog.reset(); ShadowToast.reset()
         val uri = Uri.parse("content://prova/${text.hashCode()}")
         shadowOf(app.contentResolver).registerInputStream(uri, text.byteInputStream())
-        return Robolectric.buildActivity(AccompanimentActivity::class.java,
+        return Robolectric.buildActivity(ProgramatActivity::class.java,
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/json")).setup().get()
+    }
+    /** Sense les seqüències d'exemple, que s'afegeixen la primera vegada. */
+    @org.junit.Before fun empty() {
+        Drone.init(app); Examples.install(app, true, 442.0)
+        AccompanimentStore(File(app.filesDir, "acompanyaments.json")).save(emptyList()); SessionStore(File(app.filesDir, "sessions.json")).save(emptyList())
     }
     private fun dialog() = ShadowAlertDialog.getLatestAlertDialog()
     private fun press(which: Int) { (dialog() as AlertDialog).getButton(which).performClick(); ShadowLooper.idleMainLooper() }
@@ -44,7 +49,7 @@ class ImportFlowTest {
         open(text); press(DialogInterface.BUTTON_POSITIVE)
         assertEquals(listOf("Bach"), programmed().map { it.name })
         open(text); press(DialogInterface.BUTTON_POSITIVE)
-        assertEquals(listOf("Bach", "Bach (2)"), programmed().map { it.name })
+        assertEquals(listOf("Bach (2)", "Bach"), programmed().map { it.name })
     }
 
     @Test fun manualGoesToManual() {

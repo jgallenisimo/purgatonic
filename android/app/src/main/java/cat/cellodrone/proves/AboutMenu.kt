@@ -11,14 +11,27 @@ object AboutMenu {
     /** Formulari voluntari de feedback (menú › «Feedback pel desenvolupador»). */
     const val USAGE_FORM = "https://forms.gle/HzsAWKgmMQtbmBd98"
 
-    private const val ABOUT = """Eina gratuïta per afinar amb un drone d'acords en tres modes: Lliure (el so es manté), Manual (passes d'acord quan vols) i Programat (amb tempo, compàs i metrònom), i un afinador que mostra la desviació en cents. Sense anuncis i sense comptes.
+    private const val INTRO = "Una eina per aprendre a afinar: veus com està cada nota, toques amb una harmonia de referència i et poses a prova. " +
+        "Gratuïta, sense anuncis i sense comptes."
 
-Privacitat: l'app no recull ni envia cap dada teva. Només fa servir el micròfon a l'afinador, per sentir la nota en directe: no grava ni desa res. Només es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). Les seqüències i els rècords de l'afinador es guarden només en aquest dispositiu i només en surten si tu les comparteixes. Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el que tu hi escriguis.
-
-Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:
-
-jordigallensimo@gmail.com
-Instagram @jordigallensimo"""
+    /** Què fa cada part (títol i text), en l'ordre de la pàgina inicial. Si una part canvia, cal canviar-ho també aquí. */
+    private val PARTS = Section.entries.map { it.title to when (it) {
+        Section.TUNER -> "Toca una nota i mira com està afinada, amb la desviació en cents. També hi trobes la desviació de cada nota " +
+            "dins dels acords, en afinació justa."
+        Section.DRONES -> "Una nota, una quinta o un acord que sona mentre toques, en afinació temperada o justa.\nLliure: el so es manté.\n" +
+            "Manual: passes d'acord quan vols, també amb un pedal.\nProgramat: avança sol, amb tempo, compàs i metrònom.\n" +
+            "Les seqüències es poden compartir."
+        Section.CHALLENGES -> "Una nota: aguanta-la en verd tant com puguis.\nEscales i arpegis: puja i baixa sense sortir del verd, amb quatre " +
+            "dificultats; al final tens el percentatge, les estrelles i consells per millorar.\nLes millors marques queden al rànquing " +
+            "i es poden compartir amb una targeta."
+    } } + listOf(
+        "Privacitat" to "L'app no recull ni envia cap dada teva. Només fa servir el micròfon a l'afinador i als reptes, per sentir les notes en " +
+            "directe: no grava ni desa res. Només es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). " +
+            "Les seqüències i els rècords dels reptes es guarden només en aquest dispositiu i només en surten si tu les comparteixes. " +
+            "Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el " +
+            "que tu hi escriguis.",
+        "Contacte" to "Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:\njordigallensimo@gmail.com\nInstagram @jordigallensimo",
+    )
 
     fun version(a: android.content.Context): String = runCatching {
         a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "?"
@@ -71,7 +84,13 @@ Instagram @jordigallensimo"""
     }
 
     fun show(a: Activity) {
-        val text = "Versió ${version(a)}\n\n$ABOUT"
-        AlertDialog.Builder(a).setTitle("Sobre Purgatònic").setMessage(text.trim()).setPositiveButton("D'acord", null).show()
+        val text = android.text.SpannableStringBuilder("Versió ${version(a)}\n\n$INTRO")
+        PARTS.forEach { (title, about) ->
+            text.append("\n\n")
+            text.append(title, android.text.style.TypefaceSpan(Celmat.font(a, 600)), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.append("\n").append(about)
+        }
+        val dialog = AlertDialog.Builder(a).setTitle("Sobre Purgatònic").setMessage(text).setPositiveButton("D'acord", null).show()
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)?.apply { typeface = Celmat.font(a); setTextColor(Celmat.ink(a)) }
     }
 }

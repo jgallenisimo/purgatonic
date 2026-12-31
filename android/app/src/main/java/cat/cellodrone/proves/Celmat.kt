@@ -19,6 +19,7 @@ import android.widget.TextView
 object Celmat {
     const val PRIMARY = "primary"     // etiqueta d'un botó principal (taronja)
     const val MUTED = "muted"         // etiqueta d'un text secundari (gris)
+    const val KEEP = "keep"           // text que ja porta la seva lletra i el seu color: style() no el toca
 
     fun accent(c: Context) = c.getColor(R.color.celmat_accent)
     fun accentSoft(c: Context) = c.getColor(R.color.celmat_accent_soft)
@@ -85,6 +86,7 @@ object Celmat {
     /** Aplica lletra, colors i botons a tota la jerarquia. */
     fun style(v: View) {
         val c = v.context
+        if (v.tag == KEEP) return
         when (v) {
             is Button -> if (v !is CheckBox) button(v, v.tag == PRIMARY) else {
                 v.typeface = font(c); v.setTextColor(ink(c))

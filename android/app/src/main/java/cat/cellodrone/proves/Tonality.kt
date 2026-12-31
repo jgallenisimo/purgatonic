@@ -33,8 +33,9 @@ object Tonality {
      * tercera +2, quinta +4, sisena +5, setena +6, novena +1. El 8 és la♭ (sisena menor), excepte als acords
      * augmentats, on és sol♯ (quinta augmentada).
      */
-    private fun letterSteps(type: ChordType, semis: Int) = when (semis) {
+    internal fun letterSteps(type: ChordType, semis: Int) = when (semis) {
         3, 4 -> 2
+        5 -> 3
         6, 7 -> 4
         8 -> if (type.code == "aug" || type.code.contains("#5")) 4 else 5
         9 -> 5

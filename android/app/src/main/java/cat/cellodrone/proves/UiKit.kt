@@ -14,8 +14,12 @@ import android.widget.Spinner
  * tapava el primer requadre. Ara la barra forma part de la pantalla i només cal apartar-se de la barra
  * d'estat i de la de navegació, que el sistema diu exactament.
  */
-/** tuner = és la pantalla de l'afinador: la icona del mig surt en taronja i cap pestanya queda marcada. */
-fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null, tuner: Boolean = false) {
+/**
+ * section: la part de l'app on s'és; hi posa la barra fixa de baix i la fletxa per tornar. mode: les pestanyes dels Drons.
+ * inner: el nom d'una pantalla de dins de la part (un repte). home: la pàgina inicial, amb el remolí.
+ */
+fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null, section: Section? = if (mode != null) Section.DRONES else null,
+                       inner: String? = null, home: Boolean = false) {
     val bar = android.widget.Toolbar(this).apply {
         setBackgroundColor(getColor(R.color.celmat_card))
         setTitleTextColor(Celmat.ink(this@setScreen))
@@ -26,28 +30,18 @@ fun Activity.setScreen(body: View, up: Boolean = false, mode: Int? = null, tuner
         setBackgroundColor(getColor(R.color.celmat_card))   // darrere la barra d'estat, del color de la barra
     }
     root.addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2))
-    if (mode != null) {
-        // Icona llarga al mig de la barra: entra a l'afinador (o en surt, si ja hi ets).
-        val d = resources.displayMetrics.density
-        bar.addView(android.widget.ImageButton(this).apply {
-            setImageResource(R.drawable.ic_afinador)
-            imageTintList = android.content.res.ColorStateList.valueOf(if (tuner) Celmat.accent(this@setScreen) else Celmat.ink(this@setScreen))
-            val ripple = android.util.TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-            setBackgroundResource(ripple.resourceId)
-            setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
-            contentDescription = if (tuner) "Surt de l'afinador" else "Afinador"
-            setOnClickListener { if (tuner) finish() else Modes.openTuner(this@setScreen, mode) }
-        }, android.widget.Toolbar.LayoutParams(-2, -2, android.view.Gravity.CENTER))
-        root.addView(Modes.tabs(this, mode, tuner), android.widget.LinearLayout.LayoutParams(-1, -2))
-    }
+    if (mode != null) root.addView(Modes.tabs(this, mode), android.widget.LinearLayout.LayoutParams(-1, -2))
     body.setBackgroundColor(getColor(R.color.celmat_window))
     root.addView(body, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+    if (section != null) root.addView(Section.bar(this, section, inner != null), android.widget.LinearLayout.LayoutParams(-1, -2))
     applySystemBarPadding(root)
     setContentView(root)
-    if (mode != null) title = applicationInfo.loadLabel(packageManager)   // «Purgatònic» a les tres pestanyes
+    if (home) title = applicationInfo.loadLabel(packageManager)
+    if (section != null) title = inner ?: section.title
     setActionBar(bar)
-    if (up) actionBar?.setDisplayHomeAsUpEnabled(true)
+    if (home) bar.logo = android.graphics.drawable.InsetDrawable(getDrawable(R.drawable.ic_remoli), 0, 0, (10 * resources.displayMetrics.density).toInt(), 0)
+    if (inner != null) actionBar?.subtitle = section?.title
+    if (up || section != null) actionBar?.setDisplayHomeAsUpEnabled(true)
     bar.overflowIcon?.setTint(Celmat.ink(this))
     bar.navigationIcon?.setTint(Celmat.ink(this))
 }
@@ -66,15 +60,46 @@ fun applySystemBarPadding(view: View) {
     }
 }
 
-/** Desplegable amb una llista d'opcions. onPick també es crida amb la selecció inicial. */
-fun <T> choiceSpinner(ctx: Context, items: List<T>, show: (T) -> String, initial: Int, onPick: (T) -> Unit) =
+/**
+ * La lletra més gran, fins a full, amb què el text hi cap en una línia. Es torna a mesurar a cada mida, i no per proporció:
+ * hi ha mòbils que arrodoneixen l'amplada de cada lletra, i el text encongit hi surt més ample del que tocaria
+ * (al mòbil de Jordi es tallava l'última paraula).
+ */
+fun fittingSize(paint: android.text.TextPaint, text: CharSequence, full: Float, room: Float, smallest: Float): Float {
+    val p = android.text.TextPaint(paint)
+    var size = full
+    while (true) {
+        p.textSize = size
+        if (size <= full * smallest || android.text.Layout.getDesiredWidth(text, p) <= room) return size
+        size = maxOf(size - 0.5f, full * smallest)
+    }
+}
+
+/** Desplegable amb una llista d'opcions. onPick també es crida amb la selecció inicial. tight: sense marges als costats, si hi ha poc lloc. */
+fun <T> choiceSpinner(ctx: Context, items: List<T>, show: (T) -> String, initial: Int, tight: Boolean = false, onPick: (T) -> Unit) =
     Spinner(ctx).apply {
-        adapter = object : ArrayAdapter<String>(ctx, android.R.layout.simple_spinner_dropdown_item, items.map(show)) {
-            override fun getView(pos: Int, cv: View?, parent: ViewGroup) = super.getView(pos, cv, parent).also(::font)
+        val list = object : ArrayAdapter<String>(ctx, android.R.layout.simple_spinner_dropdown_item, items.map(show)) {
+            override fun getView(pos: Int, cv: View?, parent: ViewGroup) = super.getView(pos, cv, parent).also(::font).also {
+                if (tight) it.setPadding((4 * ctx.resources.displayMetrics.density).toInt(), it.paddingTop, 0, it.paddingBottom)
+                (it as? android.widget.TextView)?.ellipsize = android.text.TextUtils.TruncateAt.END   // si mai no hi cap, que no quedi en blanc
+                if (tight) fit(it, parent)
+            }
             override fun getDropDownView(pos: Int, cv: View?, parent: ViewGroup) = super.getDropDownView(pos, cv, parent).also(::font)
+            private var size = 0f
+            /** Encongeix la lletra del valor triat fins que hi càpiga sencer. */
+            fun fit(v: View?, box: View) {
+                val t = v as? android.widget.TextView ?: return
+                if (size == 0f) size = t.textSize
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+                val room = box.width - box.paddingLeft - box.paddingRight - t.paddingLeft - t.paddingRight - 2f
+                if (box.width > 0) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fittingSize(t.paint, t.text, size, room, 0.5f))
+            }
             private fun font(v: View) { (v as? android.widget.TextView)?.typeface = Celmat.font(ctx) }
         }
+        adapter = list
         setSelection(initial.coerceIn(0, maxOf(0, items.size - 1)))
+        // L'amplada no se sap fins que la pantalla es dibuixa.
+        if (tight) addOnLayoutChangeListener { s, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) s.post { list.fit(selectedView, s) } }
         onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = onPick(items[pos])
             override fun onNothingSelected(p: AdapterView<*>?) {}
@@ -97,7 +122,8 @@ fun chordTypeLabel(t: ChordType) = when (t.code) {
     else -> "${t.spoken} · ${t.code}"
 }
 
-fun tuningName(natural: Boolean) = if (natural) "Natural" else "Temperada"
+/** Jordi (31-12-2026): en pantalla, «Justa» (abans «Natural»). Al codi, als fitxers desats i a les marques es continua dient natural. */
+fun tuningName(natural: Boolean) = if (natural) "Justa" else "Temperada"
 
 /**
  * Botó que ensenya el valor triat («Temperada ▾») i, en tocar-lo, desplega les opcions amb la triada marcada.

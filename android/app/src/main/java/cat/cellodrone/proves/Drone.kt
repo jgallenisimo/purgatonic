@@ -18,8 +18,8 @@ object Drone {
 
     var chord = Chord(0, Chords.byCode("M"))
         private set
-    /** Per defecte (Jordi, 23-12-2026): afinació NATURAL i La 442. El que ja s'hagi triat es respecta. */
-    const val DEFAULT_NATURAL = true
+    /** Per defecte: afinació temperada (Jordi, 31-12-2026), també als reptes, i La 442. El que ja s'hagi triat es respecta. */
+    const val DEFAULT_NATURAL = false
     const val DEFAULT_A4 = 442.0
 
     var natural = DEFAULT_NATURAL
@@ -127,8 +127,8 @@ object Drone {
         engine.setDroneVolume(if (on) 0.0 else Loudness.gain(volume))
     }
 
-    /** Línia curta per sota de l'acord: «NATURAL · La 442 Hz · Càlid». */
-    fun summary() = "${if (natural) "NATURAL" else "TEMPERADA"} · La ${a4.toInt()} Hz · ${timbre.label}"
+    /** Línia curta per sota de l'acord: «JUSTA · La 442 Hz · Càlid». */
+    fun summary() = "${tuningName(natural).uppercase()} · La ${a4.toInt()} Hz · ${timbre.label}"
 }
 
 /** Nom de l'acord per a la pantalla, amb majúscula inicial: «Re menor», «Sol», «Do setena». */

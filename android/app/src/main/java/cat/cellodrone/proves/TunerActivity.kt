@@ -15,11 +15,13 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Afinador (Jordi, 28-12-2026): ocupa tota la pantalla sota les pestanyes. A dalt, el dial recte (TunerDial);
+ * Afinador (Jordi, 28-12-2026): a dalt, el dial recte (TunerDial);
  * a sota, la fonamental i els acords del PDF sobre aquella fonamental, amb la desviació de cada nota respecte
- * de la fonamental. Tocar una nota la posa com a objectiu al dial. El micròfon només s'obre aquí.
+ * de la fonamental. Tocar una nota la posa com a objectiu al dial. El micròfon només s'obre aquí i als reptes.
  */
-class TunerActivity : Activity() {
+open class TunerActivity : Activity() {
+    /** Cert al repte d'una nota (NoteChallengeActivity). */
+    protected open val challenge get() = false
     private val dp get() = resources.displayMetrics.density
     private fun px(v: Int) = (v * dp).toInt()
     private lateinit var dial: TunerDial
@@ -37,7 +39,6 @@ class TunerActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Drone.init(this); Drone.stop()      // el micròfon sentiria el so de l'app
-        val mode = intent.getIntExtra("mode", Modes.FREE)
 
         val top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(12), px(16), 0) }
         dialCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -52,17 +53,17 @@ class TunerActivity : Activity() {
         dialCard.addView(micNote)
         top.addView(dialCard, LinearLayout.LayoutParams(-1, -2))
 
-        // Repte: comptador del temps seguit en verd, i rànquing (es pot activar i desactivar).
-        timerText = TextView(this).apply {
-            textSize = 22f; gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, px(6))
+        // Repte d'una nota: comptador del temps seguit en verd i rànquing. A l'afinador no hi surt res de reptes.
+        if (challenge) {
+            timerText = TextView(this).apply { textSize = 22f; gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD) }
+            dialCard.addView(timerText)
+            dialCard.addView(TextView(this).apply {
+                text = "Aguanta una nota en verd tant com puguis"; textSize = 13f; gravity = Gravity.CENTER; tag = Celmat.MUTED
+                setPadding(px(12), 0, px(12), px(6))
+            })
+            top.addView(Button(this).apply { text = "🏆  Rànquing"; setOnClickListener { showRanking() } },
+                LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(8) })
         }
-        dialCard.addView(timerText)
-        val challengeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, px(8), 0, 0) }
-        challengeButton = Button(this).apply { setOnClickListener { setChallenge(!challengeOn) } }
-        challengeRow.addView(challengeButton, LinearLayout.LayoutParams(0, px(48), 1f).apply { rightMargin = px(4) })
-        challengeRow.addView(Button(this).apply { text = "Rànquing"; setOnClickListener { showRanking() } },
-            LinearLayout.LayoutParams(0, px(48), 1f))
-        top.addView(challengeRow)
 
         val rootRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(px(4), px(10), 0, px(4)) }
         rootRow.addView(TextView(this).apply { text = "Fonamental"; textSize = 16f; setPadding(0, 0, px(12), 0) })
@@ -74,7 +75,7 @@ class TunerActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(rootRow)
         top.addView(TextView(this).apply {
-            text = "Desviació NATURAL de cada nota respecte de la fonamental, en cents. Toca una nota per posar-la al dial."
+            text = "Afinació JUSTA: desviació de cada nota respecte de la fonamental, en cents. Toca una nota per posar-la al dial."
             tag = Celmat.MUTED; textSize = 13f; setPadding(px(4), 0, px(4), px(8))
         })
 
@@ -92,11 +93,10 @@ class TunerActivity : Activity() {
         frame.addView(balloon, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = px(20); leftMargin = px(16); rightMargin = px(16)
         })
-        setScreen(frame, mode = mode, tuner = true)
-        AboutMenu.showVersionInTitle(this)
+        setScreen(frame, section = if (challenge) Section.CHALLENGES else Section.TUNER, inner = if (challenge) "Una nota" else null)
         Celmat.style(findViewById(android.R.id.content))
         fillList(Tonality.ROOTS[initial])
-        setChallenge(Drone.prefs.getBoolean(PREF_CHALLENGE, false))
+        if (challenge) { showTimer(0L); timerText.setTextColor(Celmat.muted(this)) }
     }
 
     private fun fillList(root: Tonality.Root) {
@@ -165,8 +165,6 @@ class TunerActivity : Activity() {
     // ---------------------------------------------------------------- repte
 
     private lateinit var timerText: TextView
-    private lateinit var challengeButton: Button
-    private var challengeOn = false
     private var greenSince = 0L          // 0 = ara no és en verd
     private var greenNote = ""
 
@@ -181,16 +179,6 @@ class TunerActivity : Activity() {
         targetLabel = if (c > 0) "+$c" else if (c < 0) "−${-c}" else "0"
     }
 
-    private fun setChallenge(on: Boolean) {
-        challengeOn = on
-        Drone.prefs.edit().putBoolean(PREF_CHALLENGE, on).apply()
-        challengeButton.text = if (on) "Repte: activat" else "Repte: desactivat"
-        Celmat.button(challengeButton, on)
-        greenSince = 0L
-        timerText.visibility = if (on) View.VISIBLE else View.GONE
-        showTimer(0L)
-    }
-
     private fun showTimer(ms: Long) {
         val best = Records.top(Records.load(Drone.prefs)).firstOrNull()
         timerText.text = "%.1f s".format(java.util.Locale.ROOT, ms / 1000.0).replace('.', ',') +
@@ -200,7 +188,7 @@ class TunerActivity : Activity() {
 
     /** Porta el compte del temps seguit en verd. En acabar, si dura prou, entra al rànquing. */
     private fun streak(green: Boolean, note: String?) {
-        if (!challengeOn) return
+        if (!challenge) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (green) {
             if (greenSince != 0L && note != greenNote) streak(false, null)   // una altra nota: el temps anterior es tanca
@@ -216,6 +204,7 @@ class TunerActivity : Activity() {
         showTimer(0L)
         if (res.absolute < 0 && res.inNote < 0) return
         Records.save(Drone.prefs, res.list)
+        showTimer(0L)                        // el rècord de sota del dial, ja amb la marca nova
         val text = when {
             res.absolute == 0 -> "🏆  Rècord!  ${r.seconds} · ${r.note}"
             res.absolute > 0 -> "${r.seconds} · ${r.note} · ${ordinal(res.absolute + 1)} del rànquing"
@@ -302,7 +291,7 @@ class TunerActivity : Activity() {
         if (requestCode != REQUEST_MIC) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startMic()
         else {
-            micNote.text = "L'afinador necessita el micròfon per sentir la nota. Pots donar-li permís als ajustos d'Android."
+            micNote.text = "Cal el micròfon per sentir la nota. Pots donar-li permís als ajustos d'Android."
             micNote.visibility = View.VISIBLE
         }
     }
@@ -322,11 +311,10 @@ class TunerActivity : Activity() {
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean { Modes.addSettings(menu); AboutMenu.create(this, menu); return true }
 
     override fun onOptionsItemSelected(item: android.view.MenuItem) =
-        Modes.handleSettings(this, item) || AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
+        Modes.handleSettings(this, item, inner = challenge) || AboutMenu.handle(this, item) || super.onOptionsItemSelected(item)
 
     companion object {
         private const val REQUEST_MIC = 50
         private const val PREF_ROOT = "afinador_fonamental"
-        private const val PREF_CHALLENGE = "afinador_repte"
     }
 }

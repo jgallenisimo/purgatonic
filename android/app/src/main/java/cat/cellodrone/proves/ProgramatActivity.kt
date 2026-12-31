@@ -37,7 +37,6 @@ class ProgramatActivity : Activity() {
         screen.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottom)
         setScreen(screen, mode = Modes.AUTO)
-        AboutMenu.showVersionInTitle(this)
         Celmat.style(findViewById(android.R.id.content))
         if (savedInstanceState == null) handleIncoming(intent)
     }

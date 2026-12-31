@@ -31,7 +31,6 @@ class SessionsActivity : Activity() {
         screen.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottom)
         setScreen(screen, mode = Modes.MANUAL)
-        AboutMenu.showVersionInTitle(this)
         Celmat.style(findViewById(android.R.id.content))
     }
 
@@ -96,7 +95,6 @@ class SessionsActivity : Activity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) { finish(); return true }
         if (Modes.handleSettings(this, item)) return true
         if (item.itemId == 30) {
             @Suppress("DEPRECATION")

@@ -5,7 +5,7 @@
 
     <!-- Només per mirar a GitHub si hi ha una versió nova (Updates.kt). -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Només a l'afinador, per sentir la nota en directe (TunerMic.kt). No es grava res. -->
+    <!-- Només a l'afinador i als reptes, per sentir les notes en directe (TunerMic.kt). No es grava res. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
@@ -24,6 +24,18 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".FreeActivity"
+            android:label="Lliure"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ChallengesActivity"
+            android:label="Reptes d'afinació"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".NoteChallengeActivity"
+            android:label="Una nota"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".SessionsActivity"
             android:label="Manual"
             android:screenOrientation="portrait" />
@@ -31,6 +43,14 @@
             android:name=".SessionActivity"
             android:label="Manual"
             android:configChanges="keyboard|keyboardHidden|navigation"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ScaleActivity"
+            android:label="Escales"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ArpeggioActivity"
+            android:label="Arpegis"
             android:screenOrientation="portrait" />
         <activity
             android:name=".TunerActivity"

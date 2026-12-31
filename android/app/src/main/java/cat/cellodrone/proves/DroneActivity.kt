@@ -80,6 +80,7 @@ abstract class DroneActivity : Activity() {
 
     /** Fila de botons repartits a parts iguals, amb un petit espai entre ells. */
     protected fun row(buttons: List<View>, height: Int = 52, gap: Int = 6): LinearLayout = horizontal().apply {
+        isBaselineAligned = false          // un nom de dues línies no ha de moure el botó
         buttons.forEachIndexed { i, b ->
             addView(b, lp(0, px(height), 1f).apply { if (i > 0) leftMargin = px(gap) })
         }

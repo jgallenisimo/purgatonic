@@ -25,7 +25,8 @@ class SequenceOptionsTest {
     }
 
     @Test fun threeButtons() {
-        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val main = Robolectric.buildActivity(FreeActivity::class.java).setup().get()
+        sessionStore(main).save(listOf(Session("Prova", mutableListOf(Chord(7, Chords.byCode("M"))))))
         Drone.setTuning(true); Drone.setA4(442.0); Drone.setTimbre(Timbre.PURE)
         val a = Robolectric.buildActivity(SessionActivity::class.java, Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
         fun top() = buttons(a.window.decorView).filter { it.text.endsWith("▾") }
@@ -37,8 +38,8 @@ class SequenceOptionsTest {
             ShadowLooper.idleMainLooper()
             return names
         }
-        assertEquals(listOf("Natural ▾", "Pur ▾", "442 ▾"), top().map { it.text.toString() })
-        assertEquals(listOf("Temperada", "*Natural"), pick(0, 0))
+        assertEquals(listOf("Justa ▾", "Pur ▾", "442 ▾"), top().map { it.text.toString() })
+        assertEquals(listOf("Temperada", "*Justa"), pick(0, 0))
         assertEquals(listOf("*Pur", "Càlid", "Orgue"), pick(1, 2))
         assertEquals(listOf("440", "441", "*442"), pick(2, 0))
         assertEquals(listOf("Temperada ▾", "Orgue ▾", "440 ▾"), top().map { it.text.toString() })
