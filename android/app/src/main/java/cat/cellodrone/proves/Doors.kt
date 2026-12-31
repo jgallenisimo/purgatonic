@@ -36,7 +36,7 @@ object Doors {
             orientation = LinearLayout.VERTICAL
             background = shape(a.getColor(fill)).apply { setStroke(px(1), a.getColor(line)) }
             foreground = RippleDrawable(ColorStateList.valueOf(0x30808080), null, shape(-1))
-            setPadding(px(20), px(15), px(20), px(14))
+            setPadding(px(20), px(12), px(20), px(11))
             isClickable = true; isFocusable = true
             contentDescription = "$title. $about"
             setOnClickListener { onClick() }
@@ -49,7 +49,7 @@ object Doors {
         head.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         if (arrow) head.addView(ImageView(a).apply { setImageResource(R.drawable.ic_endavant) }, LinearLayout.LayoutParams(px(24), px(24)))
         box.addView(head, LinearLayout.LayoutParams(-1, -2))
-        box.addView(DoorArt(a, art, look), LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = px(10) })
+        box.addView(DoorArt(a, art, look), LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = px(8) })
         return box
     }
 

@@ -54,8 +54,9 @@ object Modes {
             row.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
         }
         box.addView(row)
-        box.addView(TextView(a).apply {
-            text = DESCRIPTIONS[current]; textSize = 13f; tag = Celmat.MUTED
+        // La de Lliure és una frase curta: sencera en una línia, i queda més lloc per als botons.
+        box.addView((if (current == FREE) Doors.OneLine(a, 13f) else TextView(a).apply { textSize = 13f }).apply {
+            text = DESCRIPTIONS[current]; tag = Celmat.MUTED
             typeface = Celmat.font(a); setTextColor(Celmat.muted(a))
             setPadding(px(16), px(8), px(16), px(9))
         })

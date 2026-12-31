@@ -1,5 +1,7 @@
 package cat.cellodrone.proves
 
+import kotlin.math.roundToInt
+
 /**
  * Llista de l'afinador (Jordi, 28-12-2026): es tria una fonamental (Do per defecte) i surten els 20 tipus
  * d'acord del PDF sobre aquella fonamental, amb la desviació NATURAL de cada nota respecte de la fonamental
@@ -46,9 +48,19 @@ object Tonality {
 
     /** Els tipus del PDF (sense «nota sola» ni «quinta buida») sobre la fonamental triada. */
     fun chords(root: Root): List<RootChord> = Chords.TYPES.filter { it.code != "nota" && it.code != "buit" }.map { type ->
-        val notes = listOf(Note(root.name, root.pc, 0.0)) + type.intervals.map { iv ->
-            Note(spell(root.letter + letterSteps(type, iv.semitones), (root.pc + iv.semitones) % 12), (root.pc + iv.semitones) % 12, iv.cents)
+        RootChord("${root.name.replaceFirstChar { it.uppercase() }} ${type.code}", type.spoken, notes(root, type))
+    }
+
+    fun notes(root: Root, type: ChordType): List<Note> = listOf(Note(root.name, root.pc, 0.0)) + type.intervals.map { iv ->
+        Note(spell(root.letter + letterSteps(type, iv.semitones), (root.pc + iv.semitones) % 12), (root.pc + iv.semitones) % 12, iv.cents)
+    }
+
+    /** Les notes de l'acord que sona, per a la targeta dels Drons: «do · mi · sol»; amb afinació justa, «do · mi −14 · sol +2». */
+    fun line(chord: Chord, natural: Boolean): String {
+        if (chord.type.intervals.isEmpty()) return chordTypeLabel(chord.type)
+        return notes(ROOTS[chord.root], chord.type).joinToString(" · ") { n ->
+            val c = n.cents.roundToInt()
+            if (!natural || c == 0) n.name else "${n.name} ${if (c > 0) "+$c" else "−${-c}"}"
         }
-        RootChord("${root.name.replaceFirstChar { it.uppercase() }} ${type.code}", type.spoken, notes)
     }
 }

@@ -21,8 +21,8 @@ fun pickChord(a: Activity, initial: Chord, title: String, onPick: (Chord) -> Uni
     var root = initial.root
     var type = initial.type
     val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.px(20), a.px(8), a.px(20), 0) }
-    box.addView(choiceSpinner(a, (0 until 12).toList(), { NOTE_NAMES[it] }, root) { root = it })
-    box.addView(choiceSpinner(a, Chords.TYPES, { chordTypeLabel(it) }, Chords.TYPES.indexOf(type)) { type = it })
+    box.addView(choiceSpinner(a, "Nota", (0 until 12).toList(), { NOTE_NAMES[it] }, root) { root = it })
+    box.addView(choiceSpinner(a, "Tipus d'acord", Chords.TYPES, { chordTypeLabel(it) }, Chords.TYPES.indexOf(type)) { type = it })
     Celmat.style(box)
     AlertDialog.Builder(a).setTitle(title).setView(box)
         .setPositiveButton("D'acord") { _, _ -> onPick(Chord(root, type)) }

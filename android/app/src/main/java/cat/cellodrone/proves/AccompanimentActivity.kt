@@ -39,10 +39,8 @@ class AccompanimentActivity : Activity() {
 
     private lateinit var editor: LinearLayout
     private lateinit var stepsBox: LinearLayout
-    private lateinit var status: TextView
-    private lateinit var position: TextView
+    private lateinit var card: SoundCard
     private lateinit var tempoText: TextView
-    private lateinit var playButton: Button
     private lateinit var metroButton: Button
     private val stepRows = mutableListOf<View>()
     private var playing = false
@@ -94,17 +92,12 @@ class AccompanimentActivity : Activity() {
     }
 
     private fun buildUi(): View {
+        // A dalt, sempre a la vista: l'acord que sona i on som. Tocar la targeta fa sonar la seqüència o l'atura.
+        card = SoundCard(this) { if (playing) stop() else play(metronomeOnly = false) }
         editor = vertical()
         fillEditor()
 
         val bottom = vertical().apply { setPadding(pad, px(10), pad, px(12)); Celmat.bottomPanel(this) }
-        // Què sona i on som: només es veu mentre toca.
-        status = TextView(this).apply { typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; visibility = View.GONE
-            // Sempre una línia: els noms llargs s'encongeixen i la llista no balla a cada canvi d'acord.
-            maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(12, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
-        position = label("").apply { textSize = 16f; gravity = Gravity.CENTER; visibility = View.GONE; setPadding(0, 0, 0, px(6)) }
-        bottom.addView(status, LinearLayout.LayoutParams(MATCH, px(44))); bottom.addView(position)
-
         // Volums i tempo a la part fixa: es poden moure mentre sona (la resta queda bloquejada).
         // Lliscadors en decibels (Loudness), com a Lliure.
         fun volume(title: String, initial: Double, onChange: (Double) -> Unit) = vertical().apply {
@@ -123,15 +116,10 @@ class AccompanimentActivity : Activity() {
             .forEachIndexed { i, (v, w) -> tempoRow.addView(v, LinearLayout.LayoutParams(0, px(48), w).apply { if (i > 0) leftMargin = px(6) }) }
         bottom.addView(tempoRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(6) })
 
-        metroButton = Button(this).apply { text = "Metrònom"; maxLines = 1; setOnClickListener { if (playing) stop() else play(metronomeOnly = true) } }
-        playButton = Button(this).apply { text = "Tocar"; tag = Celmat.PRIMARY; textSize = 18f; setOnClickListener { if (playing) stop() else play(metronomeOnly = false) } }
-        val buttons = horizontal()
-        buttons.addView(metroButton, LinearLayout.LayoutParams(0, px(60), 1f).apply { rightMargin = px(6) })
-        buttons.addView(playButton, LinearLayout.LayoutParams(0, px(60), 1.6f))
-        bottom.addView(buttons, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(8) })
         showTempo()
 
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        screen.addView(card, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(pad, px(8), pad, px(8)) })
         screen.addView(ScrollView(this).apply { addView(editor) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         screen.addView(bottom)
@@ -144,17 +132,19 @@ class AccompanimentActivity : Activity() {
 
         // Els mateixos tres botons que a Manual
         editor.addView(zone("So", R.color.celmat_accent_soft, row(
-            OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { acc.natural }) { acc.natural = it },
+            OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { acc.natural }) { acc.natural = it; showReady() },
             OptionButton(this, "Tipus de so", Timbre.entries, { it.label }, { Drone.timbre }) { Drone.setTimbre(it) },
-            OptionButton(this, "La", Accompaniment.LA, { "${it.toInt()}" }, { acc.a4 }) { acc.a4 = it },
+            OptionButton(this, "La de referència", Accompaniment.LA, { "${it.toInt()}" }, { acc.a4 }, { "${it.toInt()} Hz" }) { acc.a4 = it },
         )))
         val countIn = { n: Int -> when (n) { 0 -> "Sense entrada"; 1 -> "1 compàs d'entrada"; else -> "$n compassos d'entrada" } }
+        metroButton = Button(this).apply { text = "Només el metrònom"; maxLines = 1; setOnClickListener { play(metronomeOnly = true) } }
         editor.addView(zone("Compàs", R.color.celmat_zone,
             row(
-                OptionButton(this, "Compàs", Meter.entries, { it.label }, { acc.meter }) { acc.meter = it; showTempo() },
+                OptionButton(this, "Compàs", Meter.entries, { it.label }, { acc.meter }) { acc.meter = it; showTempo(); showReady() },
                 OptionButton(this, "Entrada", listOf(0, 1, 2), { "Entrada: $it" }, { acc.countInBars }, countIn) { acc.countInBars = it },
             ),
             row(toggle("Bucle", { acc.loop }) { acc.loop = it }, toggle("Clic", { acc.click }) { acc.click = it }),
+            row(metroButton),
         ))
         stepsBox = vertical()
         editor.addView(zone("Acords i temps que duren", R.color.celmat_window, stepsBox, Button(this).apply {
@@ -201,7 +191,7 @@ class AccompanimentActivity : Activity() {
             val size = { LinearLayout.LayoutParams(px(40), px(44)) }
             val beats = TextView(this).apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 1 }
             fun showBeats() { val n = acc.steps[i].beats; beats.text = "$n"; beats.contentDescription = if (n == 1) "1 temps" else "$n temps" }
-            fun change(d: Int) { acc.steps[i] = acc.steps[i].let { it.copy(beats = (it.beats + d).coerceIn(1, Limits.BEATS)) }; showBeats() }
+            fun change(d: Int) { acc.steps[i] = acc.steps[i].let { it.copy(beats = (it.beats + d).coerceIn(1, Limits.BEATS)) }; showBeats(); showReady() }
             showBeats()
             row.addView(small("−", "Un temps menys") { change(-1) }, size())
             row.addView(beats, LinearLayout.LayoutParams(px(38), WRAP))
@@ -211,8 +201,9 @@ class AccompanimentActivity : Activity() {
             stepsBox.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { if (i > 0) topMargin = px(6) })
             stepRows += row
         }
-        if (acc.steps.isEmpty()) stepsBox.addView(label("Cap acord: «Tocar» farà sonar només el clic."))
+        if (acc.steps.isEmpty()) stepsBox.addView(label("Cap acord: només sonarà el clic."))
         Celmat.style(stepsBox)
+        showReady()
     }
 
     /** Canvia la nota i el tipus d'un acord, o el converteix en silenci. */
@@ -221,8 +212,8 @@ class AccompanimentActivity : Activity() {
         var type = acc.steps[i].type
         val types: List<ChordType?> = Chords.TYPES + listOf(null)
         val box = vertical().apply { setPadding(px(20), px(8), px(20), 0) }
-        box.addView(choiceSpinner(this, (0 until 12).toList(), { NOTE_NAMES[it] }, root) { root = it })
-        box.addView(choiceSpinner(this, types, { if (it == null) "silenci" else chordTypeLabel(it) }, types.indexOf(type)) { type = it })
+        box.addView(choiceSpinner(this, "Nota", (0 until 12).toList(), { NOTE_NAMES[it] }, root) { root = it })
+        box.addView(choiceSpinner(this, "Tipus d'acord", types, { if (it == null) "silenci" else chordTypeLabel(it) }, types.indexOf(type)) { type = it })
         Celmat.style(box)
         AlertDialog.Builder(this).setTitle("Canvia l'acord ${i + 1}").setView(box)
             .setPositiveButton("D'acord") { _, _ -> acc.steps[i] = acc.steps[i].copy(root = root, type = type); renderSteps() }
@@ -232,13 +223,24 @@ class AccompanimentActivity : Activity() {
 
     private fun highlight(i: Int, on: Boolean) = stepRows.getOrNull(i)?.let {
         Celmat.stepRow(it, on)
-        // Que es vegi l'acord que sona; després de recol·locar la pantalla, perquè el plafó de baix creix en començar.
+        // Que es vegi l'acord que sona; després de recol·locar la pantalla.
         if (on) it.post { it.requestRectangleOnScreen(android.graphics.Rect(0, 0, it.width, it.height)) }
     }
 
-    private fun showStatus(main: String, where: String) {
-        status.text = main; status.visibility = if (main.isEmpty()) View.GONE else View.VISIBLE
-        position.text = where; position.visibility = if (where.isEmpty()) View.GONE else View.VISIBLE
+    /** Xifrat per a la targeta, com a Lliure i a Manual; el nom sencer és a la llista. */
+    private fun stepSymbol(st: Step) = st.type?.let { Chord(st.root, it).symbol() } ?: "Silenci"
+
+    /** Les notes d'un pas. Una línia en blanc si no en té: la targeta no canvia d'alçada mentre sona. */
+    private fun stepNotes(st: Step?) = st?.type?.let { Tonality.line(Chord(st.root, it), acc.natural) } ?: " "
+
+    /** Aturat: el primer acord, i quants n'hi ha. */
+    private fun showReady() {
+        if (playing) return
+        val n = acc.steps.size
+        val bars = (acc.steps.sumOf { it.beats } + acc.meter.beats - 1) / acc.meter.beats
+        if (n == 0) card.show("Metrònom", " ", "Cap acord", sounding = false)
+        else card.show(stepSymbol(acc.steps[0]), stepNotes(acc.steps[0]),
+            "${if (n == 1) "1 acord" else "$n acords"} · ${if (bars == 1) "1 compàs" else "$bars compassos"}", sounding = false)
     }
 
     // ---------------------------------------------------------------- desar i obrir
@@ -311,10 +313,8 @@ class AccompanimentActivity : Activity() {
         player.tempo = acc.tempo.toDouble()
         player.start(tl, sounds, clickOn = metronomeOnly || acc.click || steps.isEmpty())
         playing = true
+        if (steps.isEmpty()) card.show("Metrònom", " ", " ", sounding = true) else card.show(stepSymbol(steps[0]), stepNotes(steps[0]), " ", sounding = true)
         setTreeEnabled(editor, false)
-        // Un sol botó «Aturar»: l'altre s'amaga mentre sona.
-        (if (metronomeOnly) metroButton else playButton).text = "Aturar"
-        (if (metronomeOnly) playButton else metroButton).visibility = View.GONE
         showTempo()
         tick(tl, steps)
     }
@@ -323,11 +323,9 @@ class AccompanimentActivity : Activity() {
         player.stop()
         playing = false
         setTreeEnabled(editor, true)
-        playButton.text = "Tocar"; metroButton.text = "Metrònom"
-        playButton.visibility = View.VISIBLE; metroButton.visibility = View.VISIBLE
         stepRows.forEach { Celmat.stepRow(it, false) }
         lastHighlight = -1
-        showStatus("", "")
+        showReady()
     }
 
     private var lastHighlight = -1
@@ -341,9 +339,9 @@ class AccompanimentActivity : Activity() {
             val s = player.step
             val where = "Compàs $bar · temps ${inBar + 1}"
             when {
-                tl.inCountIn(b) -> showStatus("Entrada: ${inBar + 1}", " ")
-                tl.metronomeOnly -> showStatus("Temps ${inBar + 1}", "Compàs $bar")
-                else -> showStatus(if (s >= 0) stepName(steps[s]) else "", where)
+                tl.inCountIn(b) -> card.show("Entrada: ${inBar + 1}", " ", " ", sounding = true)
+                tl.metronomeOnly -> card.show("Temps ${inBar + 1}", " ", "Compàs $bar", sounding = true)
+                else -> card.show(if (s >= 0) stepSymbol(steps[s]) else " ", stepNotes(steps.getOrNull(s)), where, sounding = true)
             }
             if (s != lastHighlight) {
                 highlight(lastHighlight, false)

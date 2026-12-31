@@ -18,7 +18,7 @@ class ScaleActivity : ChallengeActivity() {
     override fun loadChoices() { type = Scales.TYPES.getOrElse(prefs.getInt("escales_tipus", 0)) { Scales.TYPES[0] } }
 
     override fun addChooser(row: LinearLayout, card: LinearLayout) {
-        row.addView(SelectorBox.apply(choiceSpinner(this, Scales.TYPES, { it.name.replaceFirstChar { c -> c.uppercase() } }, Scales.TYPES.indexOf(type), tight = true) {
+        row.addView(SelectorBox.apply(choiceSpinner(this, "Tipus d'escala", Scales.TYPES, { it.name.replaceFirstChar { c -> c.uppercase() } }, Scales.TYPES.indexOf(type), tight = true) {
             if (it != type) { type = it; prefs.edit().putInt("escales_tipus", Scales.TYPES.indexOf(it)).apply(); prepare() } }),
             LinearLayout.LayoutParams(0, px(48), 5f))
     }

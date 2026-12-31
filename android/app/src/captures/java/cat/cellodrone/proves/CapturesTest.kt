@@ -32,7 +32,7 @@ class CapturesTest {
     private fun sessions(a: Activity) {
         sessionStore(a).save(listOf(Session("Minuet en sol major", mutableListOf(
             Chord(7, Chords.byCode("M")), Chord(2, Chords.byCode("7")), Chord(4, Chords.byCode("m")),
-            Chord(0, Chords.byCode("M")), Chord(9, Chords.byCode("m")), Chord(7, Chords.byCode("buit")))),
+            Chord(0, Chords.byCode("M")), Chord(6, Chords.byCode("m7(b5)")), Chord(7, Chords.byCode("buit")))),
             Session("Escales en re", mutableListOf(Chord(2, Chords.byCode("nota")), Chord(2, Chords.byCode("buit")))))
         )
     }
@@ -247,7 +247,7 @@ class CapturesTest {
         org.robolectric.RuntimeEnvironment.setFontScale(scale)
         Drone.init(org.robolectric.RuntimeEnvironment.getApplication()); Drone.prefs.edit().clear().commit()
         val a = Robolectric.buildActivity(cls).setup().get()
-        val w = (357 * a.resources.displayMetrics.density).toInt(); val h = (770 * a.resources.displayMetrics.density).toInt()
+        val w = (357 * a.resources.displayMetrics.density).toInt(); val h = (707 * a.resources.displayMetrics.density).toInt()
         val root: View = a.window.decorView
         fun spinners(v: View): List<android.widget.Spinner> = when (v) {
             is android.widget.Spinner -> listOf(v)
@@ -350,14 +350,120 @@ class CapturesTest {
         repeat(2) { shoot(t, "afinador-reptes$suffix"); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
     }
     @Test fun arpegisClar() = arpeggios("-clar")
+    private fun card(v: View): SoundCard = cardIn(v)!!
+    private fun cardIn(v: View): SoundCard? = v as? SoundCard ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { cardIn(g.getChildAt(it)) } }
+    private fun scrolls(v: View): Boolean = v is android.widget.ScrollView && v.canScrollVertically(1) || (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).any { scrolls(g.getChildAt(it)) } } == true
+
+    /**
+     * La targeta engega i atura el so (Jordi, 31-12-2026), a Lliure i a Manual; a Lliure tot hi cap sense lliscar.
+     * 707 dp: l'alçada útil del mòbil de Jordi (793, menys la barra d'estat i els tres botons de sota), mesurada en una captura seva.
+     */
+    private fun soundCards(suffix: String) {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
+        Drone.init(org.robolectric.RuntimeEnvironment.getApplication()); Drone.stop(); Drone.prefs.edit().clear().commit(); Drone.setTuning(false); Drone.setTimbre(Timbre.PURE)
+        Drone.select(Chord(2, Chords.byCode("m")))
+        val idle = { org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+        val a = Robolectric.buildActivity(FreeActivity::class.java).setup().get()
+        fun t() = texts(a.window.decorView)
+        size(a, "drons-lliure-aturat$suffix", 357, 707)
+        check(!scrolls(a.window.decorView)) { "Lliure no hi cap" }
+        check(t().none { it == "Toca" || it == "Atura" } && "Toca aquí per començar" in t() && "re · fa · la" in t()) { t() }
+        val c = card(a.window.decorView)
+        c.performClick(); idle(); check(Drone.playing && "Toca aquí per aturar" in t())
+        Drone.setTuning(true); idle(); check("re · fa +16 · la +2" in t()) { t() }
+        size(a, "drons-lliure-sonant$suffix", 357, 707)
+        // Al voltant del volum, el dit no engega ni atura res
+        val (x, y) = (c.width - 3f) to (c.height - c.paddingBottom - 3f)
+        for (e in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) c.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 10, e, x, y, 0)); idle()
+        check(Drone.playing) { "el volum atura el so" }
+        for (e in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) c.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 10, e, c.width / 2f, 40f, 0)); idle()
+        check(!Drone.playing) { "la targeta no atura" }
+        byText(a.window.decorView, "sol")!!.performClick(); idle(); check(Drone.playing && "Sol m" in t()); Drone.stop(); idle()
+
+        sessions(a)
+        val s = Robolectric.buildActivity(SessionActivity::class.java, Intent(a, SessionActivity::class.java).putExtra("sessio", 0)).setup().get()
+        fun st() = texts(s.window.decorView)
+        size(s, "drons-manual-aturat$suffix", 357, 707)
+        // Cap rajola tallada
+        fun buttons(v: View): List<android.widget.Button> = if (v is android.widget.Button) listOf(v) else (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { buttons(g.getChildAt(it)) } } ?: emptyList()
+        buttons(s.window.decorView).filter { '\n' in it.text }.also { check(it.size == 6) }.forEach { check(it.top == 0); check(it.layout.height <= it.height - it.paddingTop - it.paddingBottom && it.layout.getLineEnd(minOf(it.layout.lineCount, 3) - 1) == it.text.length) { "tallat: ${it.text}" } }
+        check("Sol M" in st() && "1 de 6 · Següent: Re 7" in st() && st().none { it == "Toca" || it == "Atura" }) { st() }
+        card(s.window.decorView).performClick(); idle(); check(Drone.playing)
+        byText(s.window.decorView, "Següent  ›")!!.performClick(); idle(); check(Drone.playing && "Re 7" in st())
+        size(s, "drons-manual-sonant$suffix", 357, 707)
+        card(s.window.decorView).performClick(); idle(); check(!Drone.playing && "Toca aquí per començar" in st())
+    }
+    @Test @Config(qualifiers = "w357dp-h770dp-xxhdpi") fun targetaDronsClar() = soundCards("-clar")
+    @Test @Config(qualifiers = "w357dp-h770dp-night-xxhdpi") fun targetaDronsFosc() = soundCards("-fosc")
+
+    /** Cada selector diu què s'hi tria quan s'obre (Jordi, 31-12-2026), i triar-hi funciona. */
+    private fun selectorTitles(suffix: String) {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
+        Drone.init(org.robolectric.RuntimeEnvironment.getApplication()); Drone.stop(); Drone.prefs.edit().clear().commit(); Drone.setTuning(false); Drone.setA4(442.0); Drone.setTimbre(Timbre.PURE)
+        val main = Robolectric.buildActivity(FreeActivity::class.java).setup().get(); sessions(main)
+        AccompanimentStore(File(main.filesDir, "acompanyaments.json")).save(listOf(Accompaniment(name = "Prova", steps = mutableListOf(Step(7, Chords.byCode("M"), 4)))))
+        fun anchors(v: View): List<View> = if (v is OptionButton<*> || v is android.widget.Spinner) listOf(v) else (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { anchors(g.getChildAt(it)) } } ?: emptyList()
+        fun look(a: Activity, name: String, shot: Int, vararg titles: String) {
+            size(a, "x", 357, 707)
+            val seen = anchors(a.window.decorView).mapIndexed { i, s ->
+                s.performClick(); val o = OpenList.latest()
+                check(o.options.isNotEmpty() && o.checked in o.options.indices) { "$name ${o.title}" }
+                if (i == shot) {          // la pantalla amb la llista oberta a sobre
+                    val d = a.resources.displayMetrics.density; val w = (357 * d).toInt(); val h = (707 * d).toInt()
+                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val cv = Canvas(bmp); a.window.decorView.draw(cv)
+                    val at = IntArray(2).also(s::getLocationInWindow); val box = o.window.contentView.rootView
+                    val pw = (o.window.width).coerceAtLeast(1)
+                    box.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h - at[1] - s.height, View.MeasureSpec.AT_MOST)); box.layout(0, 0, pw, box.measuredHeight)
+                    cv.translate(minOf(at[0], w - pw).toFloat(), (at[1] + s.height).toFloat()); box.draw(cv)
+                    File(out, "llista-$name$suffix.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                val last = o.options.lastIndex; o.pick(last)
+                s.performClick(); check(OpenList.latest().checked == last) { "$name ${o.title}: no s'ha triat" }; OpenList.latest().window.dismiss()
+                o.title
+            }
+            check(seen == titles.toList()) { "$name $seen" }
+        }
+        look(main, "lliure", 0, "Afinació", "Tipus de so", "La de referència")
+        look(Robolectric.buildActivity(SessionActivity::class.java, Intent(main, SessionActivity::class.java).putExtra("sessio", 0)).setup().get(), "manual", 2, "Afinació", "Tipus de so", "La de referència")
+        look(Robolectric.buildActivity(AccompanimentActivity::class.java).setup().get(), "programat", 3, "Afinació", "Tipus de so", "La de referència", "Compàs", "Entrada")
+        look(Robolectric.buildActivity(TunerActivity::class.java).setup().get(), "afinador", 0, "Fonamental")
+        look(Robolectric.buildActivity(ScaleActivity::class.java).setup().get(), "escales", 1, "Primera nota", "Tipus d'escala", "Comença a", "Octaves")
+        look(Robolectric.buildActivity(ArpeggioActivity::class.java).setup().get(), "arpegis", 0, "Primera nota", "Comença a", "Octaves")
+        pickChord(main, Chord(2, Chords.byCode("m")), "Canvia l'acord 1") {}
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val inside = anchors(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().window!!.decorView).map { it.performClick(); OpenList.latest().run { window.dismiss(); title } }
+        check(inside == listOf("Nota", "Tipus d'acord")) { "$inside" }
+    }
+    @Test @Config(qualifiers = "w357dp-h707dp-xxhdpi") fun titolsSelectorsClar() = selectorTitles("-clar")
+    @Test @Config(qualifiers = "w357dp-h707dp-night-xxhdpi") fun titolsSelectorsFosc() = selectorTitles("-fosc")
+
+    /** Cap acord del catàleg surt tallat a la targeta, a cap de les 12 fonamentals. */
+    @Test @Config(qualifiers = "w340dp-h770dp-xxhdpi") fun targetaDronsNoTalla() {
+        for (scale in listOf(1f, 1.3f)) {
+            org.robolectric.RuntimeEnvironment.setFontScale(scale)
+            Drone.init(org.robolectric.RuntimeEnvironment.getApplication()); Drone.setTuning(true)
+            val a = Robolectric.buildActivity(FreeActivity::class.java).setup().get()
+            val c = SoundCard(a) {}; Celmat.style(c); val d = a.resources.displayMetrics.density
+            for (r in 0 until 12) for (type in Chords.TYPES) {
+                val chord = Chord(r, type)
+                c.show(chord.symbol(), Tonality.line(chord, true), "12 de 12 · Següent: ${chord.symbol()} · Pedal ✓", true)
+                c.measure(View.MeasureSpec.makeMeasureSpec((308 * d).toInt(), View.MeasureSpec.EXACTLY), 0)
+                for (i in 0 until c.childCount) (c.getChildAt(i) as Doors.OneLine).let { check(!it.isCut()) { "×$scale ${it.text}" } }
+            }
+        }
+    }
+
     /** Un tipus d'acord amb el nom en dues línies: el seu botó, a la mateixa alçada que els del costat (error fins a la prova 17). */
     @Test @Config(qualifiers = "w357dp-h770dp-xxhdpi") fun lliureNomLlarg() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
         Drone.init(org.robolectric.RuntimeEnvironment.getApplication()); Drone.prefs.edit().clear().putString("tipus_extra", "m7(b5)").commit()
         val a = Robolectric.buildActivity(FreeActivity::class.java).setup().get()
-        size(a, "lliure-nom-llarg", 357, 770)
+        size(a, "lliure-nom-llarg", 357, 707)
         fun buttons(v: View): List<android.widget.Button> = if (v is android.widget.Button) listOf(v) else (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { buttons(g.getChildAt(it)) } } ?: emptyList()
-        val b = buttons(a.window.decorView).first { it.text.contains("disminuïda") }
+        val b = buttons(a.window.decorView).first { it.text == "m7(b5)" }
+        check(!scrolls(a.window.decorView))
+        Drone.prefs.edit().putString("tipus_extra", "7M(#5)").commit()
+        size(Robolectric.buildActivity(FreeActivity::class.java).setup().get(), "lliure-nom-dues-linies", 357, 707)
         val row = b.parent as android.view.ViewGroup
         check((0 until row.childCount).all { row.getChildAt(it).top == b.top && row.getChildAt(it).bottom <= row.height }) { "${b.top}" }
     }
@@ -365,9 +471,9 @@ class CapturesTest {
     /** Les targetes dels reptes caben senceres a la pantalla de Jordi, sense lliscar. */
     @Test @Config(qualifiers = "w357dp-h770dp-xxhdpi") fun reptesHiCaben() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
-        val a = Robolectric.buildActivity(ChallengesActivity::class.java).setup().get(); size(a, "reptes", 357, 770)
-        fun scrolls(v: View): Boolean = v is android.widget.ScrollView && v.canScrollVertically(1) || (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).any { scrolls(g.getChildAt(it)) } } == true
+        val a = Robolectric.buildActivity(ChallengesActivity::class.java).setup().get(); size(a, "reptes", 357, 707)
         check(!scrolls(a.window.decorView)) { "no hi caben" }
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().get(); size(home, "inici-707", 357, 707); check(!scrolls(home.window.decorView)) { "inici" }
         check(texts(a.window.decorView).filter { it.startsWith("Arpegis") } == listOf("Arpegis"))
     }
 
@@ -577,7 +683,8 @@ class CapturesTest {
         fun x(t: String) = (byText(v, t) ?: byText(v, t.uppercase()))?.let { IntArray(2).also(it::getLocationInWindow)[0] }
         val left = x("Temperada"); val right = x("Justa")
         if (left != null && right != null) check(left < right) { "${a.javaClass.simpleName} $left $right" }
-        if (a is FreeActivity || a is ChallengeActivity) check(left != null && right != null)
+        if (a is ChallengeActivity) check(left != null && right != null)
+        if (a is FreeActivity) check("Temperada ▾" in texts(v)) { "${texts(v)}" }        // un sol botó, com a Manual i Programat
     }
 
     /** «Sobre Purgatònic»: hi surten les tres parts de l'app, en el mateix ordre que a la pàgina inicial. */
@@ -681,7 +788,7 @@ class CapturesTest {
             else -> emptyList()
         }
         fun shot(name: String) {
-            val w = (357 * a.resources.displayMetrics.density).toInt(); val h = (770 * a.resources.displayMetrics.density).toInt()
+            val w = (357 * a.resources.displayMetrics.density).toInt(); val h = (707 * a.resources.displayMetrics.density).toInt()
             val root: View = a.window.decorView
             root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); root.layout(0, 0, w, h)
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
@@ -691,14 +798,16 @@ class CapturesTest {
         buttons(a.window.decorView).first { it.text == "✓ Clic" }.performClick()
         check(buttons(a.window.decorView).any { it.text == "Clic" })
         buttons(a.window.decorView).first { it.text.startsWith("Entrada") }.performClick()
-        val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
-        org.robolectric.Shadows.shadowOf(menu).onMenuItemClickListener.onMenuItemClick(menu.menu.getItem(0))
+        OpenList.latest().run { check(title == "Entrada" && options == listOf("Sense entrada", "1 compàs d'entrada", "2 compassos d'entrada")) { "$title $options" }; pick(0) }
         check(buttons(a.window.decorView).any { it.text == "Entrada: 0 ▾" })
-        buttons(a.window.decorView).first { it.text == "Tocar" }.performClick()
+        card(a.window.decorView).performClick()
         for (i in 0 until 40) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.MILLISECONDS) }
         shot("previ"); org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.MILLISECONDS)
         shot("jordi-programat-tocant$suffix")
-        buttons(a.window.decorView).first { it.text == "Aturar" }.performClick()
+        card(a.window.decorView).performClick(); check("Toca aquí per començar" in texts(a.window.decorView))
+        buttons(a.window.decorView).first { it.text == "Només el metrònom" }.performClick()
+        for (i in 0 until 10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        shot("jordi-programat-metronom$suffix"); check("Toca aquí per aturar" in texts(a.window.decorView)); card(a.window.decorView).performClick()
         a.finish()
     }
     @Test @Config(qualifiers = "w357dp-h770dp-xxhdpi", shadows = [CapturingTrack::class]) fun programat() = programmed("-clar")

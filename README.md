@@ -4,7 +4,7 @@ Una eina per aprendre a afinar: afinador, drons i reptes d'afinació, en afinaci
 
 - `nucli/`: acords, afinacions i síntesi en Kotlin, sense dependre de cap plataforma. Es compila a JavaScript per a la web.
 - `web/`: la versió web, amb els drons (HTML, CSS i JavaScript, sense biblioteques), amb els modes Lliure, Manual i Programat. Els fitxers de seqüències (`sequencies.js`) són els mateixos que els de l'app Android.
-- `android/`: l'app Android (5.1): afinador, drons i reptes (una nota, escales i arpegis). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
+- `android/`: l'app Android (5.2): afinador, drons i reptes (una nota, escales i arpegis). Encara fa servir la seva pròpia còpia dels acords i la síntesi; el pas següent és que faci servir `nucli/`.
 
 ## Compilar
 

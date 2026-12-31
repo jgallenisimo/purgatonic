@@ -1,7 +1,5 @@
 package cat.cellodrone.proves
 
-import android.content.Intent
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.Menu
@@ -11,32 +9,26 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
-import android.widget.TextView
 
 /**
- * Mode Lliure dels Drons (fins a la prova 16 era la pantalla inicial, MainActivity): l'acord en gran, 12 botons de nota, nota sola/quinta buida, els acords habituals (i «Més…» per a la
- * resta del catàleg), tipus de so, TEMPERADA/JUSTA, volum i, a baix, «Toca/Atura».
+ * Mode Lliure dels Drons (fins a la prova 16 era la pantalla inicial, MainActivity): a dalt, la targeta de l'acord, que engega
+ * i atura el so, amb el volum; a sota, 12 botons de nota, nota sola/quinta buida, els acords habituals (i «Més…» per a la
+ * resta del catàleg) i afinació, tipus de so i La. Tot hi cap sense lliscar al mòbil de Jordi.
  * Tocar una nota o un tipus el fa sonar de seguida.
  */
 class FreeActivity : DroneActivity() {
-    /** Primera secció: nota sola i quinta buida; segona: els acords habituals (i «Més…»). */
+    /** Una fila per als acords habituals i una altra per a la nota sola, la quinta buida i «Més…». */
     private val kinds = listOf("nota" to "nota sola", "buit" to "quinta buida", "M" to "major", "m" to "menor", "7" to "setena")
-    /** El botó de l'esquerra de «Més…»: comença sent «disminuït» i passa a ser l'últim tipus triat a «Més…». */
+    /** El botó de després de «setena»: comença sent «disminuït» i passa a ser l'últim tipus triat a «Més…». */
     private lateinit var slotButton: Button
     private val slotType get() = Chords.TYPES.firstOrNull { it.code == prefs.getString("tipus_extra", "dis") } ?: Chords.byCode("dis")
 
-    private lateinit var statusDot: View
-    private lateinit var statusText: TextView
-    private lateinit var chordName: TextView
-    private lateinit var summary: TextView
-    private lateinit var tuningButtons: List<Button>
+    private lateinit var card: SoundCard
+    private lateinit var options: List<OptionButton<*>>
     private lateinit var noteButtons: List<Button>
     private lateinit var kindButtons: List<Button>
     private lateinit var moreButton: Button
-    private lateinit var timbreButtons: List<Button>
     private lateinit var volumeBar: SeekBar
-    private lateinit var prompt: TextView
-    private lateinit var play: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,52 +38,10 @@ class FreeActivity : DroneActivity() {
     }
 
     private fun buildUi(): View {
-        val content = vertical().apply { setPadding(pad, px(12), pad, pad) }
-
-        // Targeta de l'acord que sona
-        val card = vertical().apply { gravity = Gravity.CENTER_HORIZONTAL }
-        Celmat.card(card)
-        card.setPadding(pad, px(14), pad, px(16))
-        val status = horizontal().apply { gravity = Gravity.CENTER }
-        statusDot = View(this)
-        status.addView(statusDot, lp(px(9), px(9)).apply { rightMargin = px(7) })
-        statusText = text("", 12f, muted = true).apply { letterSpacing = 0.14f }
-        status.addView(statusText)
-        card.addView(status)
-        chordName = text("", 46f, bold = true).apply { gravity = Gravity.CENTER; maxLines = 2 }
-        card.addView(chordName, lp(MATCH, WRAP))
-        summary = text("", 13f, muted = true).apply { gravity = Gravity.CENTER; letterSpacing = 0.04f }
-        card.addView(summary)
-        content.addView(card, lp(MATCH, WRAP))
-
-        // TEMPERADA / JUSTA
-        tuningButtons = listOf(false, true).map { n -> choice(tuningName(n).uppercase()) { Drone.setTuning(n) } }
-        content.addView(row(tuningButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(12) })
-
-        // 12 notes, en 3 files de 4
-        noteButtons = (0 until 12).map { i ->
-            choice(NOTE_NAMES[i]) { Drone.play(Chord(i, Drone.chord.type)) }.apply { textSize = 18f }
-        }
-        noteButtons.chunked(4).forEachIndexed { r, line ->
-            content.addView(row(line, 56), lp(MATCH, WRAP).apply { topMargin = px(if (r == 0) 14 else 6) })
-        }
-
-        // Tipus d'acord habituals + «Més…»
-        kindButtons = kinds.map { (code, label) -> choice(label) { Drone.play(Chord(Drone.chord.root, Chords.byCode(code))) } }
-        moreButton = choice("Més…") { pickOtherType() }
-        slotButton = choice("") { Drone.play(Chord(Drone.chord.root, slotType)) }.apply { maxLines = 2 }
-        content.addView(row(kindButtons.take(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
-        content.addView(row(kindButtons.drop(2), 50), lp(MATCH, WRAP).apply { topMargin = px(16) })
-        content.addView(row(listOf(slotButton, moreButton), 56), lp(MATCH, WRAP).apply { topMargin = px(6) })
-
-        // Tipus de so
-        timbreButtons = Timbre.entries.map { t -> choice(t.label) { Drone.setTimbre(t) } }
-        content.addView(row(timbreButtons, 46), lp(MATCH, WRAP).apply { topMargin = px(16) })
-
-
-        // Volum
+        // A dalt, sempre a la vista: l'acord, les seves notes i el volum. Tocar la targeta engega o atura el so.
+        card = SoundCard(this) { Drone.toggle() }
         val vol = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
-        vol.addView(text("Volum", 15f, muted = true), lp(WRAP, WRAP).apply { rightMargin = px(10) })
+        vol.addView(text("Volum", 15f, muted = true))
         volumeBar = SeekBar(this).apply {
             max = 100; progress = (Drone.volume * 100).toInt()
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -102,21 +52,35 @@ class FreeActivity : DroneActivity() {
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })
         }
-        vol.addView(volumeBar, lp(0, WRAP, 1f))
-        content.addView(vol, lp(MATCH, WRAP).apply { topMargin = px(16) })
+        vol.addView(volumeBar, lp(0, px(32), 1f))
+        card.addControl(vol)
 
-        // Franja fixa de baix: «Toca/Atura».
-        val bottom = vertical().apply { setPadding(pad, px(10), pad, pad); Celmat.bottomPanel(this) }
-        prompt = promptView()
-        bottom.addView(prompt)
-        play = Button(this).apply { tag = Celmat.PRIMARY; textSize = 18f; setOnClickListener { Drone.toggle() } }
-        val buttons = horizontal()
-        buttons.addView(play, lp(0, px(60), 2f))
-        bottom.addView(buttons)
+        // Els botons fan com a mínim 42 dp, perquè tot es vegi sense lliscar al mòbil de Jordi, i creixen si la pantalla és més alta.
+        val content = vertical().apply { setPadding(pad, px(8), pad, px(8)) }
+        fun add(top: Int, vararg buttons: Button) = content.addView(row(buttons.toList(), MATCH), lp(MATCH, px(42), 1f).apply { topMargin = px(top) })
+
+        // 12 notes, en 3 files de 4
+        noteButtons = (0 until 12).map { i ->
+            choice(NOTE_NAMES[i]) { Drone.play(Chord(i, Drone.chord.type)) }.apply { textSize = 18f }
+        }
+        noteButtons.chunked(4).forEachIndexed { r, line -> add(if (r == 0) 0 else 6, *line.toTypedArray()) }
+
+        // Tipus d'acord habituals + «Més…»
+        kindButtons = kinds.map { (code, label) -> choice(label) { Drone.play(Chord(Drone.chord.root, Chords.byCode(code))) } }
+        moreButton = choice("Més…") { pickOtherType() }
+        slotButton = choice("") { Drone.play(Chord(Drone.chord.root, slotType)) }.apply {
+            maxLines = 2; setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        add(10, *kindButtons.drop(2).toTypedArray(), slotButton)
+        add(6, *kindButtons.take(2).toTypedArray(), moreButton)
+
+        // Afinació, tipus de so i La: els mateixos tres botons que a Manual i Programat
+        options = soundOptions()
+        add(10, *options.toTypedArray())
 
         val screen = vertical()
-        screen.addView(ScrollView(this).apply { addView(content) }, lp(MATCH, 0, 1f))
-        screen.addView(bottom)
+        screen.addView(card, lp(MATCH, WRAP).apply { setMargins(pad, px(8), pad, 0) })
+        screen.addView(ScrollView(this).apply { isFillViewport = true; addView(content) }, lp(MATCH, 0, 1f))
         return screen
     }
 
@@ -125,7 +89,7 @@ class FreeActivity : DroneActivity() {
         android.app.AlertDialog.Builder(this)
             .setTitle("Tipus d'acord")
             .setItems(types.map { chordTypeLabel(it) }.toTypedArray()) { _, i ->
-                // Un tipus que no té botó propi passa al botó de l'esquerra de «Més…» i s'hi queda.
+                // Un tipus que no té botó propi passa al botó de després de «setena» i s'hi queda.
                 if (kinds.none { it.first == types[i].code }) prefs.edit().putString("tipus_extra", types[i].code).apply()
                 Drone.play(Chord(Drone.chord.root, types[i]))
             }
@@ -136,26 +100,18 @@ class FreeActivity : DroneActivity() {
 
     private fun refresh() {
         val c = Drone.chord
-        chordName.text = c.symbol()
-        summary.text = Drone.summary()
-        statusText.text = if (Drone.playing) "SONANT" else "ATURAT"
-        statusDot.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(if (Drone.playing) Celmat.accent(this@FreeActivity) else Celmat.muted(this@FreeActivity))
-        }
-        tuningButtons.forEachIndexed { i, b -> mark(b, (i == 1) == Drone.natural) }
+        card.show(c.symbol(), Tonality.line(c, Drone.natural), sounding = Drone.playing)
+        options.forEach { it.refresh() }
         noteButtons.forEachIndexed { i, b -> mark(b, i == c.root) }
         val common = kinds.indexOfFirst { it.first == c.type.code }
         kindButtons.forEachIndexed { i, b -> mark(b, i == common) }
-        slotButton.text = slotType.spoken
+        // Els noms que no caben al botó («menor setena quinta disminuïda») hi surten amb el xifrat, el mateix de la targeta.
+        slotButton.text = slotType.spoken.takeIf { it.length <= 22 } ?: slotType.code
+        slotButton.contentDescription = slotType.spoken
         mark(slotButton, common < 0 && c.type == slotType)
         mark(moreButton, false)
-        timbreButtons.forEachIndexed { i, b -> mark(b, Timbre.entries[i] == Drone.timbre) }
         if (volumeBar.progress != (Drone.volume * 100).toInt()) volumeBar.progress = (Drone.volume * 100).toInt()
-        play.text = if (Drone.playing) "Atura" else "Toca"
     }
-
-    override fun showPrompt(text: String) = setPrompt(prompt, text)
 
     override fun onResume() {
         super.onResume()

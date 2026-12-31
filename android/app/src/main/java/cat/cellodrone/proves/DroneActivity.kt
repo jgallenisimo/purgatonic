@@ -38,9 +38,6 @@ abstract class DroneActivity : Activity() {
     /** Quan canvia l'acord, l'afinació, el volum o si sona. */
     protected open fun droneChanged() {}
 
-    /** Missatge curt per a l'usuari (a la franja de baix). */
-    protected open fun showPrompt(text: String) {}
-
     override fun onCreateOptionsMenu(menu: Menu): Boolean { AboutMenu.create(this, menu); return true }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -73,16 +70,23 @@ abstract class DroneActivity : Activity() {
         text = t; setOnClickListener { onClick() }; setPadding(px(4), 0, px(4), 0)
     }
 
-    protected fun mark(b: Button, selected: Boolean) {
+    protected fun mark(b: Button, selected: Boolean, soft: Boolean = false) {
         b.tag = if (selected) Celmat.PRIMARY else null
-        Celmat.button(b, selected)
+        Celmat.button(b, selected, soft && selected)
     }
+
+    /** Afinació, tipus de so i La, iguals a Lliure i a Manual. Cada botó obre les seves opcions. */
+    protected fun soundOptions(): List<OptionButton<*>> = listOf(
+        OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { Drone.natural }) { Drone.setTuning(it) },
+        OptionButton(this, "Tipus de so", Timbre.entries, { it.label }, { Drone.timbre }) { Drone.setTimbre(it) },
+        OptionButton(this, "La de referència", Accompaniment.LA, { "${it.toInt()}" }, { Drone.a4 }, { "${it.toInt()} Hz" }) { Drone.setA4(it) },
+    )
 
     /** Fila de botons repartits a parts iguals, amb un petit espai entre ells. */
     protected fun row(buttons: List<View>, height: Int = 52, gap: Int = 6): LinearLayout = horizontal().apply {
         isBaselineAligned = false          // un nom de dues línies no ha de moure el botó
         buttons.forEachIndexed { i, b ->
-            addView(b, lp(0, px(height), 1f).apply { if (i > 0) leftMargin = px(gap) })
+            addView(b, lp(0, if (height == MATCH) MATCH else px(height), 1f).apply { if (i > 0) leftMargin = px(gap) })
         }
     }
 

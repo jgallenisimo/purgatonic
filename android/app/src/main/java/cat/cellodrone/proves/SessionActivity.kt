@@ -12,7 +12,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Una sessió en marxa: rajoles grans amb els acords de l'obra, «Ara sona» i, a baix, Anterior i un
+ * Una sessió en marxa: a dalt, la targeta de l'acord que sona, que engega i atura el so; rajoles grans amb els acords de l'obra i, a baix, Anterior i un
  * botó «Següent» molt gros. També es pot passar d'acord amb un pedal Bluetooth de passar pàgines.
  */
 class SessionActivity : DroneActivity() {
@@ -41,17 +41,11 @@ class SessionActivity : DroneActivity() {
     private val session get() = list[index]
     private var pos = 0
 
-    private lateinit var info: TextView
-    private lateinit var hint: TextView
+    private lateinit var card: SoundCard
     private lateinit var tiles: LinearLayout
-    private lateinit var tuning: OptionButton<Boolean>
-    private lateinit var timbre: OptionButton<Timbre>
-    private lateinit var la: OptionButton<Double>
+    private lateinit var options: List<OptionButton<*>>
     private lateinit var footnote: TextView
     private val tileButtons = mutableListOf<Button>()
-    private lateinit var nowName: TextView
-    private lateinit var nextName: TextView
-    private lateinit var nowToggle: Button
     private lateinit var prompt: TextView
     private lateinit var prev: Button
     private lateinit var next: Button
@@ -71,38 +65,17 @@ class SessionActivity : DroneActivity() {
     }
 
     private fun buildUi(): View {
-        val content = vertical().apply { setPadding(pad, px(12), pad, pad) }
-        val top = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
-        info = text("", 13f, muted = true)
-        top.addView(info, lp(0, WRAP, 1f))
-        hint = text("", 13f, muted = true)
-        top.addView(hint)
-        content.addView(top, lp(MATCH, WRAP))
+        // A dalt, sempre a la vista: l'acord que sona. Tocar la targeta engega o atura el so.
+        card = SoundCard(this) { Drone.toggle() }
 
-        // El que sonarà: afinació, tipus de so i La (els mateixos que a la resta de l'app). Cada botó obre les seves opcions.
-        tuning = OptionButton(this, "Afinació", listOf(false, true), ::tuningName, { Drone.natural }) { Drone.setTuning(it) }
-        timbre = OptionButton(this, "Tipus de so", Timbre.entries, { it.label }, { Drone.timbre }) { Drone.setTimbre(it) }
-        la = OptionButton(this, "La", Accompaniment.LA, { "${it.toInt()}" }, { Drone.a4 }) { Drone.setA4(it) }
-        val tune = row(listOf(tuning, timbre, la), 48)
-        content.addView(tune, lp(MATCH, WRAP).apply { topMargin = px(8) })
+        val content = vertical().apply { setPadding(pad, px(10), pad, pad) }
+        // El que sonarà: afinació, tipus de so i La (els mateixos que a la resta de l'app).
+        options = soundOptions()
+        content.addView(row(options, 48), lp(MATCH, WRAP))
 
         tiles = vertical()
         content.addView(tiles, lp(MATCH, WRAP).apply { topMargin = px(10) })
         footnote = text("", 13f, muted = true)
-
-        val now = horizontal().apply { gravity = Gravity.CENTER_VERTICAL }
-        Celmat.card(now)
-        now.setPadding(pad, px(12), px(12), px(14))
-        val nowText = vertical()
-        nowText.addView(text("Ara sona", 12f, muted = true).apply { letterSpacing = 0.1f })
-        nowName = text("", 30f, bold = true)
-        nowText.addView(nowName)
-        nextName = text("", 14f, muted = true)
-        nowText.addView(nextName)
-        now.addView(nowText, lp(0, WRAP, 1f))
-        nowToggle = Button(this).apply { setOnClickListener { Drone.toggle() } }
-        now.addView(nowToggle, lp(px(96), px(48)))
-        content.addView(now, lp(MATCH, WRAP).apply { topMargin = px(14) })
         content.addView(footnote, lp(MATCH, WRAP).apply { topMargin = px(12) })
 
         val bottom = vertical().apply { setPadding(pad, px(10), pad, pad); Celmat.bottomPanel(this) }
@@ -116,6 +89,7 @@ class SessionActivity : DroneActivity() {
         bottom.addView(buttons)
 
         val screen = vertical()
+        screen.addView(card, lp(MATCH, WRAP).apply { setMargins(pad, px(8), pad, 0) })
         screen.addView(ScrollView(this).apply { addView(content) }, lp(MATCH, 0, 1f))
         screen.addView(bottom)
         return screen
@@ -130,12 +104,14 @@ class SessionActivity : DroneActivity() {
         }
         session.chords.forEachIndexed { i, c ->
             tileButtons += Button(this).apply {
-                text = "${i + 1}\n${c.title()}"; textSize = 20f; setLineSpacing(0f, 1.05f)
+                text = "${i + 1}\n${c.title()}"; maxLines = 3
+                // Els noms llargs («Sol quinta buida») s'encongeixen en lloc de quedar tallats per baix.
+                setAutoSizeTextTypeUniformWithConfiguration(11, 20, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 setOnClickListener { goTo(i, true) }
             }
         }
         tileButtons.chunked(2).forEachIndexed { r, line ->
-            val row = horizontal()
+            val row = horizontal().apply { isBaselineAligned = false }      // un nom de dues línies no ha de moure la rajola
             line.forEachIndexed { k, b -> row.addView(b, lp(0, px(92), 1f).apply { if (k > 0) leftMargin = px(8) }) }
             if (line.size == 1) row.addView(View(this), lp(0, px(92), 1f).apply { leftMargin = px(8) })
             tiles.addView(row, lp(MATCH, WRAP).apply { if (r > 0) topMargin = px(8) })
@@ -150,31 +126,31 @@ class SessionActivity : DroneActivity() {
         pos = ((i % n) + n) % n
         if (play) Drone.play(session.chords[pos]) else Drone.select(session.chords[pos])
         refresh()
+        // Amb el pedal es pot arribar a un acord que no es veu: la llista s'hi desplaça.
+        tileButtons.getOrNull(pos)?.let { it.requestRectangleOnScreen(android.graphics.Rect(0, 0, it.width, it.height)) }
     }
 
     private fun step(d: Int) = goTo(pos + d, true)
 
-    override fun droneChanged() { if (::info.isInitialized) refresh() }
+    override fun droneChanged() { if (::card.isInitialized) refresh() }
 
     private fun refresh() {
         title = session.name
         actionBar?.subtitle = Modes.NAMES[Modes.MANUAL]
         val n = session.chords.size
-        info.text = if (n == 0) "" else "${pos + 1} de $n"
-        tuning.refresh(); timbre.refresh(); la.refresh()
+        options.forEach { it.refresh() }
         val pedal = resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
-        hint.text = listOfNotNull(
-            if (pedal) "Pedal ✓" else null,
-        ).joinToString(" · ")
-        tileButtons.forEachIndexed { i, b -> mark(b, i == pos) }
-        nowName.text = if (n == 0) "—" else session.chords[pos].title()
-        nextName.text = if (n < 2) "" else "Següent: ${session.chords[(pos + 1) % n].title()}"
-        nowToggle.text = if (Drone.playing) "Atura" else "Toca"
-        nowToggle.isEnabled = n > 0
+        // Taronja suau mentre està aturat, i taronja ple quan sona (Jordi, 31-12-2026).
+        tileButtons.forEachIndexed { i, b -> mark(b, i == pos, soft = !Drone.playing) }
+        mark(next, true, soft = !Drone.playing)
+        if (n == 0) card.show("Cap acord", sounding = Drone.playing, ready = Drone.playing)
+        else session.chords[pos].let { c ->
+            card.show(c.symbol(), Tonality.line(c, Drone.natural),
+                listOfNotNull("${pos + 1} de $n", if (n > 1) "Següent: ${session.chords[(pos + 1) % n].symbol()}" else null, if (pedal) "Pedal ✓" else null).joinToString(" · "),
+                Drone.playing)
+        }
         prev.isEnabled = n > 1; next.isEnabled = n > 0
     }
-
-    override fun showPrompt(text: String) = setPrompt(prompt, text)
 
     /**
      * Pedal de passar pàgines (Bluetooth): es connecta com un teclat i envia fletxes, Re Pàg/Av Pàg,
@@ -203,7 +179,7 @@ class SessionActivity : DroneActivity() {
 
     private fun pedal(d: Int) {
         step(d)
-        showPrompt(if (d > 0) "Pedal: següent" else "Pedal: anterior")
+        setPrompt(prompt, if (d > 0) "Pedal: següent" else "Pedal: anterior")
     }
 
     /** Pedals en mode ratolí: la roda avall = següent, amunt = anterior (un pas per gest). */

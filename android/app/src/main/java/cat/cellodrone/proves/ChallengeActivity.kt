@@ -210,7 +210,7 @@ abstract class ChallengeActivity : Activity() {
         Celmat.card(card)
         card.setPadding(px(12), px(8), px(12), px(10))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(SelectorBox.apply(choiceSpinner(this, Tonality.ROOTS, { it.name.replaceFirstChar { c -> c.uppercase() } }, root.pc, tight = true) {
+        row.addView(SelectorBox.apply(choiceSpinner(this, "Primera nota", Tonality.ROOTS, { it.name.replaceFirstChar { c -> c.uppercase() } }, root.pc, tight = true) {
             if (it != root) { root = it; prefs.edit().putInt(pref("fonamental"), it.pc).apply(); rootChanged(); prepare() } }),
             LinearLayout.LayoutParams(0, px(48), 3f).apply { rightMargin = px(6) })
         card.addView(row)
@@ -243,9 +243,9 @@ abstract class ChallengeActivity : Activity() {
             addView(TextView(this@ChallengeActivity).apply { text = label; textSize = 15f }, LinearLayout.LayoutParams(px(104), -2))
             addView(spinner, LinearLayout.LayoutParams(0, -2, 1f))
         })
-        row("Comença a", choiceSpinner(this, Scales.START_OCTAVES, { o -> if (o == Scales.AUTO) "Detectar-ho" else "Octava $o" }, Scales.START_OCTAVES.indexOf(startOctave)) {
+        row("Comença a", choiceSpinner(this, "Comença a", Scales.START_OCTAVES, { o -> if (o == Scales.AUTO) "Detectar-ho" else "Octava $o" }, Scales.START_OCTAVES.indexOf(startOctave)) {
             startOctave = it; prefs.edit().putInt(pref("octava"), Scales.START_OCTAVES.indexOf(it)).apply(); prepare() })
-        row("Octaves", choiceSpinner(this, Scales.OCTAVES, { if (it == Scales.AUTO) "Detectar-ho" else "$it" }, Scales.OCTAVES.indexOf(octaves)) {
+        row("Octaves", choiceSpinner(this, "Octaves", Scales.OCTAVES, { if (it == Scales.AUTO) "Detectar-ho" else "$it" }, Scales.OCTAVES.indexOf(octaves)) {
             octaves = it; prefs.edit().putInt(pref("octaves"), Scales.OCTAVES.indexOf(it)).apply(); prepare() })
         card.addView(inner)
         return card

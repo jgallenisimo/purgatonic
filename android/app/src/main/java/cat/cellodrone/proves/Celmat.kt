@@ -65,10 +65,11 @@ object Celmat {
         )).apply { setLayerInset(1, 0, dp(c, 1f), 0, 0) }
     }
 
-    fun button(b: Button, primary: Boolean) {
+    /** soft: triat però encara no sona (Manual): fons taronja suau amb la vora taronja. */
+    fun button(b: Button, primary: Boolean, soft: Boolean = false) {
         val c = b.context
-        val fill = if (primary) accent(c) else c.getColor(R.color.celmat_card)
-        val stroke = if (primary) null else c.getColor(R.color.celmat_line)
+        val fill = if (soft) accentSoft(c) else if (primary) accent(c) else c.getColor(R.color.celmat_card)
+        val stroke = if (soft) accent(c) else if (primary) null else c.getColor(R.color.celmat_line)
         val ripple = ColorStateList.valueOf((muted(c) and 0x00FFFFFF) or 0x40000000)
         b.background = RippleDrawable(ripple, shape(c, fill, stroke, 12f), null)
         b.stateListAnimator = null
@@ -76,7 +77,7 @@ object Celmat {
         b.typeface = font(c, if (primary) 600 else 500)
         b.setTextColor(ColorStateList(
             arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-            intArrayOf(muted(c), if (primary) c.getColor(R.color.celmat_on_accent) else ink(c))))
+            intArrayOf(muted(c), if (primary && !soft) c.getColor(R.color.celmat_on_accent) else ink(c))))
         b.minHeight = dp(c, 48f)
         // Sense amplada mínima i amb poc marge als costats: «Comparteix» o «3 temps» no es parteixen en línies.
         b.minWidth = 0; b.minimumWidth = 0

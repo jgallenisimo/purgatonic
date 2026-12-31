@@ -189,8 +189,8 @@ class ArpeggioActivity : ChallengeActivity() {
             holder.removeAllViews()
             val counts = (2..all.size).toList()
             holder.addView(SelectorBox.apply(
-                if (sequence) choiceSpinner(this, counts, { Arpeggios.countName(it) }, counts.indexOf(count), tight = true) { count = it; filter() }
-                else choiceSpinner(this, all, { "${it.number}.  ${it.kind}" }, all.indexOf(arp), tight = true) { arp = it; filter() }), LinearLayout.LayoutParams(-1, px(48)))
+                if (sequence) choiceSpinner(this, "Nombre d'arpegis", counts, { Arpeggios.countName(it) }, counts.indexOf(count), tight = true) { count = it; filter() }
+                else choiceSpinner(this, "Arpegi", all, { "${it.number}.  ${it.kind}" }, all.indexOf(arp), tight = true) { arp = it; filter() }), LinearLayout.LayoutParams(-1, px(48)))
         }
         box.addView(segmented(listOf(false, true), ::modeName, sequence) { sequence = it; fill() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(6) })
         box.addView(holder); fill()

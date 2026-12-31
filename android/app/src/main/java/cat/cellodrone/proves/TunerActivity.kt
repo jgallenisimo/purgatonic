@@ -69,10 +69,10 @@ open class TunerActivity : Activity() {
         rootRow.addView(TextView(this).apply { text = "Fonamental"; textSize = 16f; setPadding(0, 0, px(12), 0) })
         val prefs = Drone.prefs
         val initial = prefs.getInt(PREF_ROOT, 0).coerceIn(0, 11)
-        rootRow.addView(choiceSpinner(this, Tonality.ROOTS, { it.name.replaceFirstChar { c -> c.uppercase() } }, initial) { r ->
+        rootRow.addView(SelectorBox.apply(choiceSpinner(this, "Fonamental", Tonality.ROOTS, { it.name.replaceFirstChar { c -> c.uppercase() } }, initial, tight = true) { r ->
             prefs.edit().putInt(PREF_ROOT, r.pc).apply()
             fillList(r)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
+        }), LinearLayout.LayoutParams(0, px(48), 1f))
         top.addView(rootRow)
         top.addView(TextView(this).apply {
             text = "Afinació JUSTA: desviació de cada nota respecte de la fonamental, en cents. Toca una nota per posar-la al dial."

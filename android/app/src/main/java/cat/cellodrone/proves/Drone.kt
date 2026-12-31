@@ -127,8 +127,6 @@ object Drone {
         engine.setDroneVolume(if (on) 0.0 else Loudness.gain(volume))
     }
 
-    /** Línia curta per sota de l'acord: «JUSTA · La 442 Hz · Càlid». */
-    fun summary() = "${tuningName(natural).uppercase()} · La ${a4.toInt()} Hz · ${timbre.label}"
 }
 
 /** Nom de l'acord per a la pantalla, amb majúscula inicial: «Re menor», «Sol», «Do setena». */

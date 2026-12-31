@@ -12,7 +12,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
-import org.robolectric.shadows.ShadowPopupMenu
 
 /** Manual: els tres botons de dalt ensenyen el que sona i cadascun obre les seves opcions. */
 @RunWith(RobolectricTestRunner::class)
@@ -32,16 +31,15 @@ class SequenceOptionsTest {
         fun top() = buttons(a.window.decorView).filter { it.text.endsWith("▾") }
         fun pick(button: Int, option: Int): List<String> {
             top()[button].performClick()
-            val menu = ShadowPopupMenu.getLatestPopupMenu().menu
-            val names = (0 until menu.size()).map { (if (menu.getItem(it).isChecked) "*" else "") + menu.getItem(it).title }
-            shadowOf(ShadowPopupMenu.getLatestPopupMenu()).onMenuItemClickListener.onMenuItemClick(menu.getItem(option))
-            ShadowLooper.idleMainLooper()
-            return names
+            val open = OpenList.latest()
+            val seen = listOf(open.title) + open.options.mapIndexed { i, o -> if (i == open.checked) "*$o" else o }
+            open.pick(option)
+            return seen
         }
         assertEquals(listOf("Justa ▾", "Pur ▾", "442 ▾"), top().map { it.text.toString() })
-        assertEquals(listOf("Temperada", "*Justa"), pick(0, 0))
-        assertEquals(listOf("*Pur", "Càlid", "Orgue"), pick(1, 2))
-        assertEquals(listOf("440", "441", "*442"), pick(2, 0))
+        assertEquals(listOf("Afinació", "Temperada", "*Justa"), pick(0, 0))
+        assertEquals(listOf("Tipus de so", "*Pur", "Càlid", "Orgue"), pick(1, 2))
+        assertEquals(listOf("La de referència", "440 Hz", "441 Hz", "*442 Hz"), pick(2, 0))
         assertEquals(listOf("Temperada ▾", "Orgue ▾", "440 ▾"), top().map { it.text.toString() })
         assertEquals(listOf(false, Timbre.ORGAN, 440.0), listOf(Drone.natural, Drone.timbre, Drone.a4))
     }
