@@ -33,7 +33,7 @@ function boto(pare, text, triat, accio) {
   return b;
 }
 
-for (const n of [false, true]) boto('afinacio', n ? 'NATURAL' : 'TEMPERADA', () => ajustos.natural === n, () => canvia({ natural: n }));
+for (const n of [false, true]) boto('afinacio', n ? 'JUSTA' : 'TEMPERADA', () => ajustos.natural === n, () => canvia({ natural: n }));
 cataleg.notes.forEach((nom, i) => boto('notes', nom, () => ajustos.nota === i, () => tria({ nota: i })));
 for (const [codi, nom] of SOLS) boto('sols', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
 for (const [codi, nom] of HABITUALS) boto('tipus', nom, () => ajustos.tipus === codi, () => tria({ tipus: codi }));
@@ -47,7 +47,7 @@ function pinta() {
   const titol = cataleg.titol(ajustos.nota, ajustos.tipus);
   $('acord').textContent = titol;
   $('acord').classList.toggle('llarg', titol.length > 11);
-  $('resum').textContent = `${ajustos.natural ? 'NATURAL' : 'TEMPERADA'} · La ${ajustos.la} Hz · ${cataleg.nomSo(ajustos.timbre)}`;
+  $('resum').textContent = `${ajustos.natural ? 'JUSTA' : 'TEMPERADA'} · La ${ajustos.la} Hz · ${cataleg.nomSo(ajustos.timbre)}`;
   $('estat').textContent = sonant ? 'SONANT' : 'ATURAT';
   document.body.classList.toggle('sonant', sonant);
   $('toca').textContent = sonant ? 'Atura' : 'Toca';

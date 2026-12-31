@@ -1,7 +1,7 @@
 {
   "name": "Purgatònic",
   "short_name": "Purgatònic",
-  "description": "Drone d'acords per afinar, en afinació temperada o natural.",
+  "description": "Drone d'acords per afinar, en afinació temperada o justa.",
   "lang": "ca",
   "start_url": "./",
   "scope": "./",

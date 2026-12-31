@@ -1,6 +1,6 @@
 'use strict';
 // El que comparteixen tots els modes: ajustos, pestanyes, menús i diàlegs.
-const VERSIO = '0.15';
+const VERSIO = '0.16';
 const { Cataleg: cataleg, Volum } = PurgatonicNucli.cat.cellodrone.proves;
 const $ = (id) => document.getElementById(id);
 
@@ -13,7 +13,7 @@ const esHabitual = (codi) => [...SOLS, ...HABITUALS].some(([c]) => c === codi);
 
 /** posicio, volAcords i volClic: les dels lliscadors de volum. altre: el tipus que ocupa el botó de l'esquerra de «Més…», l'últim que s'hi ha triat. */
 const ajustos = {
-  nota: 0, tipus: 'M', natural: true, la: 442, timbre: 'pur', posicio: 0.8, altre: 'dis',
+  nota: 0, tipus: 'M', natural: false, la: 442, timbre: 'pur', posicio: 0.8, altre: 'dis',
   volAcords: Volum.posicio(0.6), volClic: Volum.posicio(0.6), pedalSeguent: '', pedalAnterior: '',
 };
 const esPosicio = (v) => typeof v === 'number' && v >= 0 && v <= 1;
@@ -100,7 +100,8 @@ function desplegable(select, opcions, posa) {
   omple(select, opcions);
   select.onchange = () => posa(opcions[select.selectedIndex][0]);
 }
-const AFINACIONS = [[false, 'Temperada'], [true, 'Natural']];
+// «Justa» en pantalla (Jordi, 31-12-2026); al codi i als fitxers desats es continua dient natural, com a l'app.
+const AFINACIONS = [[false, 'Temperada'], [true, 'Justa']];
 const SONS = cataleg.sons.map((codi) => [codi, cataleg.nomSo(codi)]);
 
 function pregunta(text, siSi, boto = 'Esborra') {
