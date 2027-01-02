@@ -17,6 +17,10 @@ import java.io.File
 class ShareProvider : ContentProvider() {
     companion object {
         private const val AUTHORITY = "cat.cellodrone.proves.compartir"
+        const val APK_TYPE = "application/vnd.android.package-archive"
+        private const val UPDATE = "actualitzacio.apk"
+        /** La versió nova que s'ha baixat (Updates), perquè la llegeixi l'instal·lador d'Android. */
+        fun update(): Uri = Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(UPDATE).build()
 
         fun publish(ctx: Context, name: String, content: String): Uri {
             val dir = File(ctx.cacheDir, "compartir").apply { mkdirs() }
@@ -35,6 +39,7 @@ class ShareProvider : ContentProvider() {
     }
 
     private fun fileFor(uri: Uri): File {
+        if (uri.lastPathSegment == UPDATE) return Updates.file(context!!)
         val dir = File(context!!.cacheDir, "compartir")
         val f = File(dir, uri.lastPathSegment ?: "")
         require(f.canonicalFile.parentFile == dir.canonicalFile) { "Camí no permès" }
@@ -43,7 +48,7 @@ class ShareProvider : ContentProvider() {
 
     override fun onCreate() = true
 
-    override fun getType(uri: Uri) = if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else "application/json"
+    override fun getType(uri: Uri) = if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else if (uri.lastPathSegment == UPDATE) APK_TYPE else "application/json"
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         require(mode == "r") { "Només lectura" }

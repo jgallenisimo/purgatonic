@@ -26,7 +26,7 @@ object AboutMenu {
             "i es poden compartir amb una targeta.\nRànquings: amb el codi que et dona el professorat, pots veure les marques del grup i pujar-hi les teves."
     } } + listOf(
         "Privacitat" to "L'app no envia cap dada teva si no fas servir els rànquings. Només fa servir el micròfon a l'afinador i als reptes, per sentir les notes en " +
-            "directe: no grava ni desa res. Es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). " +
+            "directe: no grava ni desa res. Es connecta a internet per mirar a GitHub si hi ha una versió nova, i la baixa només si toques «Actualitza» (no hi envia res teu). " +
             "Si entres en un rànquing, en un servidor de la Unió Europea es guarden el teu àlies, les marques que puges (només quan toques «Puja»), quan les has fet " +
             "i una clau a l'atzar que identifica aquesta instal·lació. No s'hi guarda el teu nom, ni cap correu, ni cap so. Ho veuen els qui tenen el codi del rànquing i en Jordi, " +
             "i en sortir del rànquing s'esborra. " +

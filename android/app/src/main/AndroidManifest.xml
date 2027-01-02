@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Sense permisos: ni micròfon ni internet (les ordres de veu es van treure a la 2.7). -->
-
     <!-- Per mirar a GitHub si hi ha una versió nova (Updates.kt) i per als rànquings, si se'n fan servir (Rankings.kt). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Per obrir la instal·lació d'una versió nova, només si es toca «Actualitza» (Updates.kt). Android sempre ho fa confirmar. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Només a l'afinador i als reptes, per sentir les notes en directe (TunerMic.kt). No es grava res. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 

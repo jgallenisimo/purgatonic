@@ -19,6 +19,9 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private lateinit var updateCard: LinearLayout
     private lateinit var updateText: TextView
+    private lateinit var updateButton: Button
+    private var resumed = false
+    private var watcher: ((Boolean?) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,20 +51,41 @@ class MainActivity : Activity() {
         Celmat.card(updateCard)
         updateCard.setPadding(px(16), px(12), px(16), px(12))
         updateCard.addView(updateText)
-        updateCard.addView(Button(this).apply {
-            text = "Baixa-la"; tag = Celmat.PRIMARY
-            setOnClickListener { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK))) } }
-        }, LinearLayout.LayoutParams(-1, px(52)).apply { topMargin = px(8) })
+        updateButton = Button(this).apply { text = "Actualitza"; tag = Celmat.PRIMARY; setOnClickListener { update() } }
+        updateCard.addView(updateButton, LinearLayout.LayoutParams(-1, px(52)).apply { topMargin = px(8) })
         return updateCard
     }
 
     override fun onResume() {
         super.onResume()
-        Updates.known(this)?.let { showUpdate(it) } ?: run { updateCard.visibility = View.GONE }
+        resumed = true
+        watcher = { done ->
+            Updates.known(this)?.let { showUpdate(it) }
+            if (done == true && resumed) install()
+            if (done == false) updateText.text = "No s'ha pogut baixar. Mira si tens internet i torna-ho a provar."
+        }
+        Updates.watcher = watcher
+        Updates.known(this)?.let { showUpdate(it) } ?: run { updateCard.visibility = View.GONE; Updates.clear(this) }
         Updates.check(this) { showUpdate(it) }
     }
 
+    override fun onPause() { super.onPause(); resumed = false }
+    override fun onDestroy() { super.onDestroy(); if (Updates.watcher === watcher) Updates.watcher = null }
+
+    private fun update() {
+        val v = Updates.known(this) ?: return
+        if (Updates.ready(this, v)) install() else { Updates.download(this); showUpdate(v) }
+    }
+
+    /** Si el mòbil no deixa obrir la instal·lació des d'aquí, es baixa pel navegador, com abans. */
+    private fun install() {
+        runCatching { startActivity(Updates.installer()) }.onFailure { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK))) } }
+    }
+
     private fun showUpdate(v: String) {
+        val p = Updates.progress
+        updateButton.text = if (p != null) "Baixant… $p %" else if (Updates.ready(this, v)) "Instal·la-la" else "Actualitza"
+        updateButton.isClickable = p == null       // no es desactiva: el percentatge s'ha de llegir bé
         updateText.text = "Hi ha una versió nova de Purgatònic ($v)"
         updateCard.visibility = View.VISIBLE
     }
