@@ -23,7 +23,7 @@ object RankingView {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(px(18), px(18), px(18), px(6)) }
 
         box.addView(TextView(a).apply {
-            text = "Rànquing"; textSize = 24f; typeface = Celmat.font(a, 600); setTextColor(Celmat.ink(a))
+            text = "Les meves marques"; textSize = 24f; typeface = Celmat.font(a, 600); setTextColor(Celmat.ink(a))
         })
         box.addView(TextView(a).apply {
             text = "Temps seguit en verd (entre −0,5 i +0,5 cents). Toca una marca per compartir-la."

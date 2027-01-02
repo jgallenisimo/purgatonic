@@ -23,11 +23,14 @@ object AboutMenu {
             "Les seqüències es poden compartir."
         Section.CHALLENGES -> "Una nota: aguanta-la en verd tant com puguis.\nEscales i arpegis: puja i baixa sense sortir del verd, amb quatre " +
             "dificultats; al final tens el percentatge, les estrelles i consells per millorar.\nLes millors marques queden al rànquing " +
-            "i es poden compartir amb una targeta."
+            "i es poden compartir amb una targeta.\nRànquings: amb el codi que et dona el professorat, pots veure les marques del grup i pujar-hi les teves."
     } } + listOf(
-        "Privacitat" to "L'app no recull ni envia cap dada teva. Només fa servir el micròfon a l'afinador i als reptes, per sentir les notes en " +
-            "directe: no grava ni desa res. Només es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). " +
-            "Les seqüències i els rècords dels reptes es guarden només en aquest dispositiu i només en surten si tu les comparteixes. " +
+        "Privacitat" to "L'app no envia cap dada teva si no fas servir els rànquings. Només fa servir el micròfon a l'afinador i als reptes, per sentir les notes en " +
+            "directe: no grava ni desa res. Es connecta a internet per mirar a GitHub si hi ha una versió nova (no hi envia res teu). " +
+            "Si entres en un rànquing, en un servidor de la Unió Europea es guarden el teu àlies, les marques que puges (només quan toques «Puja»), quan les has fet " +
+            "i una clau a l'atzar que identifica aquesta instal·lació. No s'hi guarda el teu nom, ni cap correu, ni cap so. Ho veuen els qui tenen el codi del rànquing i en Jordi, " +
+            "i en sortir del rànquing s'esborra. " +
+            "Les seqüències i els rècords dels reptes es guarden en aquest dispositiu i només en surten si tu les comparteixes o les puges. " +
             "Al menú hi ha l'opció voluntària «Feedback pel desenvolupador»: obre un formulari de Google al navegador i només s'envia el " +
             "que tu hi escriguis.",
         "Contacte" to "Desenvolupada per Jordi Gallén. Per a suggeriments, errors o qualsevol consulta:\njordigallensimo@gmail.com\nInstagram @jordigallensimo",

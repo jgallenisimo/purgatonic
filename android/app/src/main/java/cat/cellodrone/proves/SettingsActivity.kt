@@ -16,6 +16,7 @@ class SettingsActivity : DroneActivity() {
     private lateinit var laButtons: List<Button>
     private lateinit var pedalInfo: TextView
     private lateinit var pedalReset: Button
+    private lateinit var prof: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +60,11 @@ class SettingsActivity : DroneActivity() {
         pedal.addView(pedalReset, lp(MATCH, px(48)).apply { topMargin = px(6) })
         content.addView(pedal, lp(MATCH, WRAP))
 
+        content.addView(section("PROFESSORAT"))
+        prof = card()
+        content.addView(prof, lp(MATCH, WRAP))
+        fillTeacher()
+
         content.addView(section("MÉS"))
         val mes = card().apply { setPadding(pad, 0, pad, 0) }
         mes.addView(link("Taula d'acords") { showChordTable(this) })
@@ -67,6 +73,39 @@ class SettingsActivity : DroneActivity() {
 
         val screen = ScrollView(this).apply { addView(content) }
         return screen
+    }
+
+    /** El rol de professorat (Jordi, 2-1-2027): un codi personal que permet crear rànquings. */
+    private fun fillTeacher() {
+        prof.removeAllViews()
+        val on = Rankings.teacher(this)
+        prof.addView(text(if (on) "Rol de professorat activat: pots crear rànquings." else "Vols crear rànquings? Escriu el codi de professorat. És personal: te'l dona en Jordi.", 14f, muted = true))
+        if (on) prof.addView(link("Rànquings") { startActivity(Intent(this, RankingsActivity::class.java)) })
+        if (Rankings.master(this)) prof.addView(link("Codis de professorat") { startActivity(Intent(this, RankingsActivity::class.java).putExtra("codis", true)) })
+        if (!on) prof.addView(Button(this).apply { text = "Tinc un codi"; setOnClickListener { askCode() } }, lp(MATCH, px(48)).apply { topMargin = px(8) })
+        Celmat.style(prof)
+    }
+
+    private fun askCode() {
+        val f = android.widget.EditText(this).apply {
+            isSingleLine = true; textSize = 18f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val box = vertical().apply { setPadding(px(22), px(8), px(22), 0); addView(f, lp(MATCH, WRAP)) }
+        Celmat.style(box)
+        AlertDialog.Builder(this).setTitle("Codi de professorat").setView(box).setNegativeButton("Cancel·la", null).setPositiveButton("Activa") { _, _ -> activate(f.text.toString()) }.show()
+    }
+
+    internal fun activate(code: String) {
+        fun tell(m: String) { if (!isDestroyed) AlertDialog.Builder(this).setMessage(m).setPositiveButton("D'acord", null).show() }
+        Rankings.call(this, "rol", org.json.JSONObject().put("code", code), ::tell) { r ->
+            // Primer cop d'en Jordi: el codi mestre definitiu, que no es torna a ensenyar mai més.
+            if (r.has("code") && !isDestroyed) AlertDialog.Builder(this).setCancelable(false).setTitle("El teu codi mestre")
+                .setMessage("${r.getString("code")}\n\nGuarda'l en un lloc segur: no es tornarà a veure. El necessitaràs si canvies de mòbil o reinstal·les l'app. No el donis a ningú.")
+                .setNeutralButton("Copia'l") { _, _ -> (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Codi mestre", r.getString("code"))) }
+                .setPositiveButton("Ja el tinc guardat", null).show()
+            Rankings.refresh(this, ::tell) { if (!isDestroyed) fillTeacher() }
+        }
     }
 
     override fun droneChanged() { if (::laButtons.isInitialized) refresh() }

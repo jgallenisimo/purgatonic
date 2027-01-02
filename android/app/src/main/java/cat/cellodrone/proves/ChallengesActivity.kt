@@ -16,7 +16,10 @@ class ChallengesActivity : Activity() {
             door("Una nota", "Aguanta-la en verd tant com puguis", DoorArt.Kind.NOTE, NoteChallengeActivity::class.java),
             door("Escales", "Puja i baixa sense sortir del verd", DoorArt.Kind.SCALE, ScaleActivity::class.java),
             door("Arpegis", "D'un en un o en seqüència", DoorArt.Kind.ARPEGGIO, ArpeggioActivity::class.java),
-        )), section = Section.CHALLENGES)
+        ), last = android.widget.Button(this).apply {
+            text = "🏆  Rànquings"; minHeight = (52 * resources.displayMetrics.density).toInt()
+            setOnClickListener { startActivity(Intent(this@ChallengesActivity, RankingsActivity::class.java)) }
+        }), section = Section.CHALLENGES)
         Celmat.style(findViewById(android.R.id.content))
     }
 

@@ -3,7 +3,7 @@
 
     <!-- Sense permisos: ni micròfon ni internet (les ordres de veu es van treure a la 2.7). -->
 
-    <!-- Només per mirar a GitHub si hi ha una versió nova (Updates.kt). -->
+    <!-- Per mirar a GitHub si hi ha una versió nova (Updates.kt) i per als rànquings, si se'n fan servir (Rankings.kt). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Només a l'afinador i als reptes, per sentir les notes en directe (TunerMic.kt). No es grava res. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -51,6 +51,11 @@
         <activity
             android:name=".ArpeggioActivity"
             android:label="Arpegis"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".RankingsActivity"
+            android:label="Rànquings"
+            android:configChanges="keyboard|keyboardHidden|navigation"
             android:screenOrientation="portrait" />
         <activity
             android:name=".TunerActivity"

@@ -117,6 +117,7 @@ abstract class ChallengeActivity : Activity() {
         level = Scales.LEVELS.getOrElse(prefs.getInt(pref("nivell"), 0)) { Scales.LEVELS[0] }
         natural = prefs.getBoolean(pref("natural"), Drone.DEFAULT_NATURAL)
         loadChoices()
+        Rankings.refresh(this)          // només si ja es participa en algun rànquing: quines marques hi encaixen ara
 
         val top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(12), px(16), 0) }
         dialCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -222,7 +223,7 @@ abstract class ChallengeActivity : Activity() {
         caption("Dificultat")
         card.addView(segmented(Scales.LEVELS, { "${it.name}\n±${Scales.fmt(it.cents)}" }, level) {
             level = it; prefs.edit().putInt(pref("nivell"), Scales.LEVELS.indexOf(it)).apply(); prepare() })
-        card.addView(Button(this).apply { text = "🏆  Rànquing"; setOnClickListener { showRanking() } },
+        card.addView(Button(this).apply { text = "🏆  Les meves marques"; setOnClickListener { showRanking() } },
             LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(10) })
         return card
     }
@@ -414,7 +415,7 @@ abstract class ChallengeActivity : Activity() {
         showResult(result, previous, isBest, complete, groupNames.mapIndexed { g, name ->
             // Copa si la part ha superat la seva marca d'abans.
             val beaten = complete && parts.getOrNull(g)?.takeIf { it.counts }?.let { p -> previousBest(all, p)?.let { p.percent > it.percent } } == true
-            Triple(name, t.groupPercent(g), beaten) })
+            Triple(name, t.groupPercent(g), beaten) }, if (complete) parts + result else emptyList())
         when {
             isAbsolute -> showBalloon("🏆 Rècord absolut!\n${Arpeggios.nameAndOctaves(result)?.let { "${it.first}\n${it.second}" } ?: result.title} · ${level.name}\n${result.percent} % en verd", gold = true, r = result)
             isBest -> showBalloon("${texts.bestBalloon}\n${result.percent} % en verd", gold = false, r = result)
@@ -462,7 +463,7 @@ abstract class ChallengeActivity : Activity() {
         balloon.postDelayed(hideBalloon, if (gold) 4000L else 2500L)
     }
 
-    private fun showResult(r: Scales.Result, previous: Scales.Result?, isBest: Boolean, complete: Boolean, groups: List<Triple<String, Int, Boolean>>) {
+    private fun showResult(r: Scales.Result, previous: Scales.Result?, isBest: Boolean, complete: Boolean, groups: List<Triple<String, Int, Boolean>>, played: List<Scales.Result>) {
         resultBox.removeAllViews()
         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         Celmat.card(card)
@@ -477,6 +478,7 @@ abstract class ChallengeActivity : Activity() {
         card.addView(TextView(this).apply {
             text = when {
                 !complete -> "No has arribat al final: aquesta no es guarda."
+                !r.counts && Rankings.fitting(this@ChallengeActivity, played).isNotEmpty() -> "No arriba al ${Scales.MIN_RECORD} % per ser rècord teu, però la pots pujar."
                 !r.counts -> "Per registrar la marca cal arribar al ${Scales.MIN_RECORD} %."
                 isBest && previous != null -> "🏆 Nova millor marca! (abans ${previous.percent} %)"
                 isBest -> texts.first
@@ -526,8 +528,40 @@ abstract class ChallengeActivity : Activity() {
             text = "Comparteix"; tag = Celmat.PRIMARY; setOnClickListener { share(r, isBest) }
         }, LinearLayout.LayoutParams(-1, px(50)).apply { topMargin = px(12) })
         resultBox.addView(card)
+        addUploads(played)
         Celmat.style(resultBox)
         resultBox.visibility = View.VISIBLE
+    }
+
+    /** «Puja-la si vols»: només els rànquings on encaixa el que s'acaba de tocar. Hi entren totes les marques, també les de sota del 50 %. */
+    private fun addUploads(played: List<Scales.Result>) {
+        val fits = Rankings.fitting(this, played)
+        if (fits.isEmpty()) return
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        Celmat.card(box); box.setPadding(px(16), px(12), px(16), px(14))
+        box.addView(TextView(this).apply { text = if (fits.any { it.second.size > 1 }) "Puja-les si vols" else "Puja-la si vols"; textSize = 15f; setTypeface(typeface, Typeface.BOLD) })
+        fits.forEach { (m, list) ->
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(8), 0, 0) }
+            val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            words.addView(TextView(this).apply { text = m.name; textSize = 16f })
+            val note = TextView(this).apply { tag = Celmat.MUTED; textSize = 13f; text = if (list.size > 1) "${list.size} arpegis, cadascun a la seva llista" else Rankings.trialOf(list[0])!!.let { "${it.name} · ${it.octaves} ${if (it.octaves == 1) "octava" else "octaves"}" } }
+            words.addView(note)
+            line.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(Button(this).apply {
+                text = "Puja"; tag = Celmat.PRIMARY
+                setOnClickListener {
+                    isEnabled = false; text = "Pujant…"
+                    Rankings.upload(this@ChallengeActivity, m.id, list) { problem ->
+                        if (problem != null) { note.text = problem; note.setTextColor(Celmat.ink(this@ChallengeActivity)) }
+                        text = if (problem == null) "Pujada ✓" else if (problem == Rankings.WAITING) "A la cua" else "Puja"
+                        if (problem == null && list.size > 1) text = "Pujades ✓"
+                        isEnabled = problem != null && problem != Rankings.WAITING
+                    }
+                }
+            }, LinearLayout.LayoutParams(px(104), px(46)).apply { leftMargin = px(10) })
+            box.addView(line, LinearLayout.LayoutParams(-1, -2))
+        }
+        resultBox.addView(box, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(10) })
     }
 
     internal fun rankingView(list: List<Scales.Result> = results) =

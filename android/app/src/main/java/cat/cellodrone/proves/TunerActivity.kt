@@ -61,7 +61,7 @@ open class TunerActivity : Activity() {
                 text = "Aguanta una nota en verd tant com puguis"; textSize = 13f; gravity = Gravity.CENTER; tag = Celmat.MUTED
                 setPadding(px(12), 0, px(12), px(6))
             })
-            top.addView(Button(this).apply { text = "🏆  Rànquing"; setOnClickListener { showRanking() } },
+            top.addView(Button(this).apply { text = "🏆  Les meves marques"; setOnClickListener { showRanking() } },
                 LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(8) })
         }
 

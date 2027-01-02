@@ -766,8 +766,8 @@ class CapturesTest {
             check(a.isFinishing && next() == if (cls in inner) emptyList() else listOf("MainActivity")) { "fletxa $cls" }
         }
         // L'afinador no té res de reptes; el repte d'una nota, sí.
-        check(texts(open(TunerActivity::class.java).window.decorView).none { it.contains("Rànquing") || it.startsWith("Repte:") || it.contains("rècord") })
-        check(texts(open(NoteChallengeActivity::class.java).window.decorView).any { it.contains("Rànquing") })
+        check(texts(open(TunerActivity::class.java).window.decorView).none { it.contains("Les meves marques") || it.startsWith("Repte:") || it.contains("rècord") })
+        check(texts(open(NoteChallengeActivity::class.java).window.decorView).any { it.contains("Les meves marques") })
     }
 
     @Test fun clar() = all("-clar")

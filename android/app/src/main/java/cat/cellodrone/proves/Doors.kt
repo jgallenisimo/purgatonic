@@ -74,12 +74,15 @@ object Doors {
     }
 
     /** Les targetes, una sota l'altra, repartint-se l'alçada; si no hi caben (lletra molt gran), es pot lliscar. */
-    fun page(a: Activity, doors: List<View>, first: View? = null): View {
+    fun page(a: Activity, doors: List<View>, first: View? = null, last: View? = null): View {
         val d = a.resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()
         val column = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(12), px(16), px(16)) }
         first?.let { column.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(12) }) }
         doors.forEachIndexed { i, v -> column.addView(v, LinearLayout.LayoutParams(-1, -2, 1f).apply { if (i > 0) topMargin = px(12) }) }
+        // Amb un botó a sota, els dibuixos poden ser més baixos: així tot cap a la pantalla sense lliscar.
+        if (last != null) doors.forEach { v -> (v as? LinearLayout)?.let { box -> (0 until box.childCount).map(box::getChildAt).filterIsInstance<DoorArt>().forEach { it.minimumHeight = px(48) } } }
+        last?.let { column.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(12) }) }
         return ScrollView(a).apply { isFillViewport = true; addView(column) }
     }
 }

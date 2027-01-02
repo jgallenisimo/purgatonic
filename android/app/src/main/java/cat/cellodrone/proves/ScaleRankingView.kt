@@ -27,7 +27,7 @@ object ScaleRankingView {
         val d = a.resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(px(18), px(18), px(18), px(6)) }
-        box.addView(TextView(a).apply { text = "Rànquing"; textSize = 24f; typeface = Celmat.font(a, 600); setTextColor(Celmat.ink(a)) })
+        box.addView(TextView(a).apply { text = "Les meves marques"; textSize = 24f; typeface = Celmat.font(a, 600); setTextColor(Celmat.ink(a)) })
         box.addView(TextView(a).apply {
             text = subtitle
             textSize = 13f; typeface = Celmat.font(a); setTextColor(Celmat.muted(a)); setPadding(0, px(2), 0, px(10))
